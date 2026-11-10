@@ -1,138 +1,61 @@
 @import "tailwindcss";
 
 @layer base {
-  :root {
-    --paper: #F4F1EA;
-    --paper-deep: #EAE5DA;
-    --ink: #121210;
-    --ink-muted: #5C5A54;
-    --cinema: #080807;
-    --cinema-elevated: #11110F;
-    --brass: #C5A059;
-    --brass-dim: #7A6336;
-    --vermilion: #C83E2B;
-  }
-
   * {
     box-sizing: border-box;
   }
 
-  html {
-    scroll-behavior: smooth;
-    background-color: var(--paper);
-    color: var(--ink);
-  }
-
+  html,
   body {
-    font-family: var(--font-serif), Georgia, serif;
-    overflow-x: hidden;
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    color: #ffffff;
+    font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
   }
+}
+
+.font-display {
+  font-family: var(--font-display), sans-serif;
 }
 
 .font-serif-editorial {
   font-family: var(--font-serif), Georgia, serif;
 }
 
-.font-deco-display {
-  font-family: var(--font-deco), sans-serif;
+.font-sans-clean {
+  font-family: var(--font-sans), sans-serif;
 }
 
-.font-mono-archival {
+.font-mono-code {
   font-family: var(--font-mono), monospace;
 }
 
-/* Kinetic Art Deco SVG Keyframes */
-@keyframes decoRotateSlow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+/* Deep Chiaroscuro Dark Gradient Shades for Full-Screen Takeover */
+.takeover-shade-vignette {
+  background: 
+    radial-gradient(circle at 30% 50%, rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, 0.72) 48%, #000000 76%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.1) 28%, rgba(0, 0, 0, 0.78) 54%, #000000 75%, #000000 100%),
+    linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0) 80%, #000000 100%);
 }
 
-@keyframes decoRotateReverse {
-  from {
-    transform: rotate(360deg);
-  }
-  to {
-    transform: rotate(0deg);
-  }
+.takeover-mobile-shade {
+  background:
+    radial-gradient(circle at 50% 28%, rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0.85) 55%, #000000 85%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.2) 25%, rgba(0, 0, 0, 0.92) 52%, #000000 100%);
 }
 
-@keyframes decoPendulum {
-  0%, 100% {
-    transform: rotate(-14deg);
-  }
-  50% {
-    transform: rotate(14deg);
-  }
+/* Custom subtle scrollbars inside full-screen takeover content pane */
+.custom-scroll::-webkit-scrollbar {
+  width: 4px;
 }
-
-@keyframes decoPulseScale {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.85;
-  }
-  50% {
-    transform: scale(1.04);
-    opacity: 1;
-  }
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
-
-@keyframes decoVerticalSlide {
-  0%, 100% {
-    transform: translateY(-8px);
-  }
-  50% {
-    transform: translateY(8px);
-  }
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
 }
-
-@keyframes decoDashFlow {
-  to {
-    stroke-dashoffset: -120;
-  }
-}
-
-.animate-deco-spin {
-  animation: decoRotateSlow 64s linear infinite;
-  transform-origin: center;
-}
-
-.animate-deco-spin-reverse {
-  animation: decoRotateReverse 48s linear infinite;
-  transform-origin: center;
-}
-
-.animate-deco-pendulum {
-  animation: decoPendulum 9s ease-in-out infinite;
-  transform-origin: 50% 15%;
-}
-
-.animate-deco-pulse {
-  animation: decoPulseScale 7s ease-in-out infinite;
-  transform-origin: center;
-}
-
-.animate-deco-float {
-  animation: decoVerticalSlide 8s ease-in-out infinite;
-}
-
-.animate-deco-dash {
-  animation: decoDashFlow 14s linear infinite;
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 5px;
-}
-::-webkit-scrollbar-track {
-  background: #080807;
-}
-::-webkit-scrollbar-thumb {
-  background: #3A3832;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #C5A059;
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.5);
 }

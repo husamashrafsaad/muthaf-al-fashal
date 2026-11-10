@@ -1,27 +1,59 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { WINGS, EXHIBITS, Exhibit } from '@/data/museumData';
-import { ArtDecoPlate } from '@/components/ArtDecoPlate';
 import { museumAudio } from '@/lib/audioEngine';
 
-export default function MuseumOfFailurePage() {
+type TakeoverChapter = 'vision' | 'collapse' | 'postmortem';
+
+export default function MuseumShadowArchive() {
   const [selectedWingId, setSelectedWingId] = useState<string | null>(null);
-  const [isCinemaZone, setIsCinemaZone] = useState<boolean>(false);
-  const [activeExhibitIndex, setActiveExhibitIndex] = useState<number>(0);
+  const [activeExhibitId, setActiveExhibitId] = useState<string | null>(null);
+  const [activeChapter, setActiveChapter] = useState<TakeoverChapter>('vision');
+  const [floodlightOn, setFloodlightOn] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
+  const [mousePos, setMousePos] = useState<{ x: number; y: number }>({
+    x: 640,
+    y: 420,
+  });
+  const [viewport, setViewport] = useState<{ w: number; h: number }>({
+    w: 1440,
+    h: 900,
+  });
   const [respectsMap, setRespectsMap] = useState<Record<string, number>>({});
-  const [recentRespectId, setRecentRespectId] = useState<string | null>(null);
+  const [justRespected, setJustRespected] = useState<boolean>(false);
 
-  const screeningRoomRef = useRef<HTMLDivElement | null>(null);
-  const chapterRefs = useRef<(HTMLElement | null)[]>([]);
-
-  const filteredExhibits: Exhibit[] = selectedWingId
+  const visibleExhibits: Exhibit[] = selectedWingId
     ? EXHIBITS.filter((e) => e.wingId === selectedWingId)
     : EXHIBITS;
 
-  // Load saved respects from localStorage
+  const activeIndex = activeExhibitId
+    ? visibleExhibits.findIndex((e) => e.id === activeExhibitId)
+    : -1;
+  const activeExhibit: Exhibit | null =
+    activeIndex >= 0 ? visibleExhibits[activeIndex] : null;
+
+  const prevExhibit: Exhibit | null =
+    activeIndex >= 0
+      ? visibleExhibits[
+          (activeIndex - 1 + visibleExhibits.length) % visibleExhibits.length
+        ]
+      : null;
+  const nextExhibit: Exhibit | null =
+    activeIndex >= 0
+      ? visibleExhibits[(activeIndex + 1) % visibleExhibits.length]
+      : null;
+
+  // Initialize viewport & saved respects
   useEffect(() => {
+    setViewport({ w: window.innerWidth, h: window.innerHeight });
+    setMousePos({ x: window.innerWidth * 0.5, y: window.innerHeight * 0.48 });
+
+    const handleResize = () => {
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+    };
+    window.addEventListener('resize', handleResize);
+
     const initial: Record<string, number> = {};
     EXHIBITS.forEach((ex) => {
       try {
@@ -32,653 +64,621 @@ export default function MuseumOfFailurePage() {
       }
     });
     setRespectsMap(initial);
+
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Track scroll position to toggle header contrast between Paper (#F4F1EA) and Cinema (#080807)
-  useEffect(() => {
-    const handleScroll = () => {
-      if (screeningRoomRef.current) {
-        const rect = screeningRoomRef.current.getBoundingClientRect();
-        setIsCinemaZone(rect.top <= 72);
-      }
+  const handleOpenExhibit = useCallback((id: string) => {
+    museumAudio.playTick();
+    setActiveExhibitId(id);
+    setActiveChapter('vision');
+  }, []);
 
-      // Determine which exhibit chapter is currently centered in viewport
-      chapterRefs.current.forEach((el, idx) => {
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        if (r.top <= window.innerHeight * 0.5 && r.bottom >= window.innerHeight * 0.5) {
-          setActiveExhibitIndex(idx);
-        }
-      });
-    };
+  const handleCloseTakeover = useCallback(() => {
+    museumAudio.playTick();
+    setActiveExhibitId(null);
+  }, []);
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [filteredExhibits.length]);
+  const handleStepExhibit = useCallback(
+    (target: Exhibit | null) => {
+      if (!target) return;
+      museumAudio.playTick();
+      setActiveExhibitId(target.id);
+      setActiveChapter('vision');
+    },
+    []
+  );
 
-  // Keyboard navigation: F to pay respects on active chapter, Up/Down arrows for chapters in Cinema zone
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
-
-      if ((e.key === 'f' || e.key === 'F') && isCinemaZone) {
-        const currentEx = filteredExhibits[activeExhibitIndex];
-        if (currentEx) {
-          handlePayRespect(currentEx.id);
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  });
-
-  const handlePayRespect = (exhibitId: string) => {
+  const handlePayRespect = useCallback((id: string) => {
     museumAudio.playRespectNote();
     setRespectsMap((prev) => {
-      const nextVal = (prev[exhibitId] ?? 100) + 1;
+      const nextVal = (prev[id] ?? 100) + 1;
       try {
-        localStorage.setItem(`mof-respect-${exhibitId}`, String(nextVal));
+        localStorage.setItem(`mof-respect-${id}`, String(nextVal));
       } catch {}
-      return { ...prev, [exhibitId]: nextVal };
+      return { ...prev, [id]: nextVal };
     });
-    setRecentRespectId(exhibitId);
-    setTimeout(() => setRecentRespectId(null), 600);
-  };
+    setJustRespected(true);
+    setTimeout(() => setJustRespected(false), 600);
+  }, []);
 
-  const scrollToChapter = (index: number) => {
-    museumAudio.playTick();
-    const target = chapterRefs.current[index];
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName))
+        return;
 
-  const scrollToIndexTop = () => {
-    museumAudio.playTick();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+      if (activeExhibit) {
+        if (e.key === 'Escape') {
+          handleCloseTakeover();
+        } else if (e.key === 'ArrowRight') {
+          handleStepExhibit(nextExhibit);
+        } else if (e.key === 'ArrowLeft') {
+          handleStepExhibit(prevExhibit);
+        } else if (e.key === '1') {
+          museumAudio.playTick();
+          setActiveChapter('vision');
+        } else if (e.key === '2') {
+          museumAudio.playTick();
+          setActiveChapter('collapse');
+        } else if (e.key === '3') {
+          museumAudio.playTick();
+          setActiveChapter('postmortem');
+        } else if (e.key === 'f' || e.key === 'F') {
+          handlePayRespect(activeExhibit.id);
+        }
+      } else {
+        if (e.key === ' ') {
+          e.preventDefault();
+          museumAudio.playTick();
+          setFloodlightOn((prev) => !prev);
+        }
+      }
+    };
 
-  const handleToggleSound = () => {
-    const next = museumAudio.toggleSound();
-    setSoundEnabled(next);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    activeExhibit,
+    nextExhibit,
+    prevExhibit,
+    handleCloseTakeover,
+    handleStepExhibit,
+    handlePayRespect,
+  ]);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    setMousePos({ x: e.clientX, y: e.clientY });
   };
 
   return (
-    <div className="relative min-h-screen">
-      {/* 35mm Film & Archival Paper Grain Overlay */}
+    <div
+      onMouseMove={handleMouseMove}
+      className="relative w-screen h-screen bg-black text-white overflow-hidden select-none"
+    >
+      {/* Subtle 35mm A24 Film Grain Overlay */}
       <svg
         className="pointer-events-none fixed inset-0 z-50 h-full w-full opacity-[0.04]"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <filter id="a24-grain">
+        <filter id="a24-film-grain">
           <feTurbulence
             type="fractalNoise"
-            baseFrequency="0.82"
+            baseFrequency="0.8"
             numOctaves="3"
             stitchTiles="stitch"
           />
           <feColorMatrix type="saturate" values="0" />
         </filter>
-        <rect width="100%" height="100%" filter="url(#a24-grain)" />
+        <rect width="100%" height="100%" filter="url(#a24-film-grain)" />
       </svg>
 
       {/* =====================================================================
-          STICKY ARCHITECTURAL HEADER BAR (Adapts from Paper to Cinema Black)
+          MODE 1: INTERACTIVE FLASHLIGHT / SHADOW CANVAS (DISCOVERY STAGE)
          ===================================================================== */}
-      <header
-        className={`sticky top-0 z-40 w-full transition-colors duration-300 border-b ${
-          isCinemaZone
-            ? 'bg-[#080807]/95 text-[#F4F1EA] border-[#F4F1EA]/15'
-            : 'bg-[#F4F1EA]/95 text-[#121210] border-[#121210]/20'
-        } backdrop-blur-sm`}
+      <div
+        className={`relative w-full h-full flex flex-col justify-between transition-all duration-700 ${
+          activeExhibit
+            ? 'scale-105 opacity-0 pointer-events-none blur-md'
+            : 'scale-100 opacity-100'
+        }`}
       >
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-10 h-14 flex items-center justify-between text-[11px] font-mono-archival tracking-[0.22em] uppercase">
-          {/* Brand Monogram */}
-          <button
-            onClick={scrollToIndexTop}
-            className="flex items-center gap-3 text-left cursor-pointer group"
-          >
-            <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-              <polygon
-                points="10,1 19,10 10,19 1,10"
-                stroke="#C5A059"
-                strokeWidth="1.4"
-              />
-              <circle cx="10" cy="10" r="2.5" fill="#C5A059" />
-            </svg>
-            <span className="font-medium tracking-[0.26em]">MUSEUM OF FAILURE</span>
-            <span className="hidden lg:inline opacity-45">// ARCHIVE 2022–2024</span>
-          </button>
+        {/* Top Minimalist High-Contrast Masthead */}
+        <header className="relative z-30 px-6 sm:px-12 pt-7 pb-4 flex flex-wrap items-start justify-between gap-4 pointer-events-auto">
+          <div>
+            <div className="flex items-center gap-3">
+              <span className="font-mono-code text-[11px] tracking-[0.3em] uppercase text-white/60">
+                A24 ARCHIVAL EXHIBITION
+              </span>
+              <span className="h-[1px] w-8 bg-white/30" />
+              <span className="font-mono-code text-[11px] tracking-[0.25em] uppercase text-white">
+                08 ARTIFACTS
+              </span>
+            </div>
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-white uppercase mt-1 leading-none">
+              MUSEUM OF FAILURE
+            </h1>
+          </div>
 
-          {/* Roman Numeral Wing Filter Links */}
-          <nav className="hidden md:flex items-center gap-6">
+          {/* Right Utility Controls */}
+          <div className="flex items-center gap-3 font-mono-code text-[11px] tracking-[0.2em] uppercase">
+            <button
+              onClick={() => {
+                museumAudio.playTick();
+                setFloodlightOn((prev) => !prev);
+              }}
+              className={`cursor-pointer px-4 py-2.5 border transition-all ${
+                floodlightOn
+                  ? 'bg-white text-black border-white font-semibold'
+                  : 'bg-black/80 text-white border-white/30 hover:border-white'
+              }`}
+            >
+              {floodlightOn ? 'FLOODLIGHT: ON [SPACE]' : 'FLASHLIGHT MODE [SPACE]'}
+            </button>
+
+            <button
+              onClick={() => {
+                const next = museumAudio.toggleSound();
+                setSoundEnabled(next);
+              }}
+              className={`cursor-pointer px-4 py-2.5 border transition-all ${
+                soundEnabled
+                  ? 'bg-white text-black border-white font-semibold'
+                  : 'bg-black/80 text-white/80 border-white/30 hover:border-white hover:text-white'
+              }`}
+            >
+              SOUND [{soundEnabled ? 'ON' : 'OFF'}]
+            </button>
+          </div>
+        </header>
+
+        {/* THE SHADOW FLOOR: 8 Spotlighted Still-Lifes Emerging from Darkness */}
+        <main className="relative z-10 flex-1 w-full max-w-[1640px] mx-auto px-6 sm:px-12 py-2 flex items-center">
+          <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8">
+            {visibleExhibits.map((ex) => {
+              // Calculate distance from mouse cursor to exhibit card center for dynamic shadow falloff
+              const cardX = (ex.canvasPos.x / 100) * viewport.w;
+              const cardY = (ex.canvasPos.y / 100) * viewport.h;
+              const dist = Math.hypot(mousePos.x - cardX, mousePos.y - cardY);
+              const proximity = Math.max(0, 1 - dist / 560);
+              const illumination = floodlightOn
+                ? 1
+                : Math.min(1, 0.32 + proximity * 0.85);
+
+              return (
+                <div
+                  key={ex.id}
+                  onClick={() => handleOpenExhibit(ex.id)}
+                  style={{
+                    opacity: illumination,
+                  }}
+                  className="group relative cursor-pointer flex flex-col justify-end h-[32vh] sm:h-[36vh] overflow-hidden bg-black transition-transform duration-500 hover:scale-[1.03] hover:!opacity-100"
+                >
+                  {/* Stark A24 Still-Life Photograph */}
+                  <img
+                    src={ex.image}
+                    alt={ex.title}
+                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-110"
+                  />
+
+                  {/* Deep Radial & Linear Dark Gradient Shades Merging Edges into Pitch Black */}
+                  <div
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                      background:
+                        'radial-gradient(circle at 50% 42%, rgba(0,0,0,0) 18%, rgba(0,0,0,0.68) 64%, #000000 95%), linear-gradient(180deg, #000000 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0.4) 58%, #000000 96%)',
+                    }}
+                  />
+
+                  {/* Top Number & Year Stamp */}
+                  <div className="absolute top-3 left-4 right-4 flex items-center justify-between font-mono-code text-[11px] tracking-[0.25em] uppercase text-white/75 z-10">
+                    <span className="text-white font-semibold">NO. {ex.number}</span>
+                    <span>{ex.year}</span>
+                  </div>
+
+                  {/* Bottom High-Contrast Exhibit Label */}
+                  <div className="relative z-10 p-4 pt-12 space-y-1.5">
+                    <div className="font-mono-code text-[10px] tracking-[0.22em] uppercase text-white/60">
+                      {ex.wingTitle}
+                    </div>
+                    <h2 className="font-display text-lg sm:text-2xl font-bold text-white leading-tight tracking-tight group-hover:underline decoration-1 underline-offset-4">
+                      {ex.title}
+                    </h2>
+                    <div className="pt-1 flex items-center justify-between font-mono-code text-[11px] tracking-[0.14em] text-white/85">
+                      <span>{ex.metrics.capital}</span>
+                      <span className="text-white/50 group-hover:text-white transition-colors">
+                        INSPECT →
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </main>
+
+        {/* Global Interactive Flashlight Shadow Veil (Follows Cursor in Flashlight Mode) */}
+        {!floodlightOn && (
+          <div
+            className="pointer-events-none fixed inset-0 z-20 transition-opacity duration-300"
+            style={{
+              background: `radial-gradient(540px circle at ${mousePos.x}px ${mousePos.y}px, rgba(0,0,0,0) 0%, rgba(0,0,0,0.45) 48%, rgba(0,0,0,0.88) 100%)`,
+            }}
+          />
+        )}
+
+        {/* Bottom Spatial Wing Radar & Navigation Dock */}
+        <footer className="relative z-30 px-6 sm:px-12 pb-6 pt-3 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 bg-black/90 backdrop-blur-md">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 font-mono-code text-[11px] tracking-[0.2em] uppercase">
+            <span className="text-white/45 mr-2 hidden xl:inline">FILTER WING:</span>
             <button
               onClick={() => {
                 museumAudio.playTick();
                 setSelectedWingId(null);
               }}
-              className={`cursor-pointer transition-opacity ${
+              className={`cursor-pointer px-3.5 py-2 border transition-all ${
                 selectedWingId === null
-                  ? 'text-[#C5A059] font-medium'
-                  : 'opacity-55 hover:opacity-100'
+                  ? 'bg-white text-black border-white font-bold'
+                  : 'bg-black text-white/70 border-white/20 hover:border-white hover:text-white'
               }`}
             >
-              ALL [{EXHIBITS.length}]
+              ALL [08]
             </button>
-            {WINGS.map((w) => (
-              <button
-                key={w.id}
-                onClick={() => {
-                  museumAudio.playTick();
-                  setSelectedWingId(w.id === selectedWingId ? null : w.id);
-                }}
-                className={`cursor-pointer transition-opacity ${
-                  selectedWingId === w.id
-                    ? 'text-[#C5A059] font-medium'
-                    : 'opacity-55 hover:opacity-100'
-                }`}
-                title={w.name}
-              >
-                {w.roman}. {w.name.split(' ')[0]}
-              </button>
-            ))}
-          </nav>
-
-          {/* Right Controls: Screening Room Jump & Minimalist Sound Toggle */}
-          <div className="flex items-center gap-5">
-            {isCinemaZone ? (
-              <span className="hidden sm:inline text-[#C5A059]">
-                PLATE {filteredExhibits[activeExhibitIndex]?.roman || 'I'} /{' '}
-                {filteredExhibits.length}
-              </span>
-            ) : (
-              <button
-                onClick={() => scrollToChapter(0)}
-                className="hidden sm:inline cursor-pointer opacity-70 hover:opacity-100 hover:text-[#C5A059] transition-colors"
-              >
-                SCREENING ROOM [↓]
-              </button>
-            )}
-
-            <button
-              onClick={handleToggleSound}
-              className="cursor-pointer px-2.5 py-1 border border-current/25 hover:border-[#C5A059] transition-colors text-[10px] tracking-[0.2em]"
-            >
-              SOUND [{soundEnabled ? 'ON' : 'OFF'}]
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* =====================================================================
-          ACT I: WARM ARCHIVAL PAPER INDEX (#F4F1EA)
-         ===================================================================== */}
-      <section className="bg-[#F4F1EA] text-[#121210] border-b border-[#121210]">
-        <div className="max-w-[1440px] mx-auto">
-          {/* Top Monumental Masthead Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 border-b border-[#121210]/20">
-            {/* Left 7 Columns: Editorial Typography */}
-            <div className="lg:col-span-7 p-6 sm:p-12 lg:p-16 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#121210]/20">
-              <div className="space-y-6">
-                <div className="flex items-center justify-between font-mono-archival text-[11px] tracking-[0.25em] uppercase text-[#5C5A54]">
-                  <span>CATALOGUE RAISONNÉ // PERMANENT COLLECTION</span>
-                  <span>VOL. IV</span>
-                </div>
-
-                {/* Stepped Art Deco Ornamental Rule */}
-                <div className="flex items-center gap-2">
-                  <div className="h-[1px] flex-1 bg-[#121210]/25" />
-                  <div className="w-2 h-2 rotate-45 border border-[#9A7836]" />
-                  <div className="h-[1px] w-12 bg-[#9A7836]" />
-                </div>
-
-                <div className="pt-2">
-                  <h1 className="font-deco-display text-5xl sm:text-7xl xl:text-[5.4rem] font-bold uppercase tracking-[-0.03em] leading-[0.92] text-[#121210]">
-                    MUSEUM
-                  </h1>
-                  <div className="flex items-baseline gap-4 mt-1">
-                    <span className="font-serif-editorial italic font-light text-5xl sm:text-7xl xl:text-[5.5rem] leading-[0.95] text-[#9A7836]">
-                      of Failure
-                    </span>
-                    <span className="font-mono-archival text-xs tracking-[0.25em] uppercase text-[#5C5A54]">
-                      [EST. MMXXIV]
-                    </span>
-                  </div>
-                </div>
-
-                <p className="font-serif-editorial text-xl sm:text-2xl text-[#121210]/80 font-normal leading-relaxed max-w-xl pt-4">
-                  An archival index of unfinished architectures, miscalculated
-                  hypotheses, and quiet departures. Preserved without mockery as
-                  geometric studies in human ambition.
-                </p>
-              </div>
-
-              {/* Bottom Archival Spec Strip */}
-              <div className="pt-12 mt-12 border-t border-[#121210]/20 grid grid-cols-3 gap-4 font-mono-archival">
-                <div>
-                  <div className="text-[10px] tracking-[0.22em] text-[#5C5A54] uppercase">
-                    CURATED WINGS
-                  </div>
-                  <div className="text-xl sm:text-2xl font-normal text-[#121210] mt-1">
-                    05
-                  </div>
-                </div>
-                <div className="border-l border-[#121210]/20 pl-4">
-                  <div className="text-[10px] tracking-[0.22em] text-[#5C5A54] uppercase">
-                    ARCHIVAL PLATES
-                  </div>
-                  <div className="text-xl sm:text-2xl font-normal text-[#121210] mt-1">
-                    08
-                  </div>
-                </div>
-                <div className="border-l border-[#121210]/20 pl-4">
-                  <div className="text-[10px] tracking-[0.22em] text-[#5C5A54] uppercase">
-                    ACTIVE USERS
-                  </div>
-                  <div className="text-xl sm:text-2xl font-normal text-[#C83E2B] mt-1">
-                    00
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right 5 Columns: Art Deco Master Emblem SVG */}
-            <div className="lg:col-span-5 p-8 sm:p-12 flex flex-col items-center justify-between bg-[#EFECE4]">
-              <div className="w-full flex items-center justify-between font-mono-archival text-[10px] tracking-[0.24em] text-[#5C5A54] uppercase">
-                <span>FIG. 00 — FRONTISPIECE</span>
-                <span>SCALE 1:1</span>
-              </div>
-
-              <div className="w-full max-w-[340px] my-6">
-                <svg
-                  viewBox="0 0 400 440"
-                  className="w-full h-auto"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  {/* Stepped Art Deco Arch Frame */}
-                  <path
-                    d="M 40 410 L 40 160 L 65 160 L 65 120 L 95 120 L 95 85 L 305 85 L 305 120 L 335 120 L 335 160 L 360 160 L 360 410 Z"
-                    stroke="#121210"
-                    strokeWidth="1.2"
-                  />
-                  <path
-                    d="M 52 398 L 52 170 L 77 170 L 77 132 L 107 132 L 107 97 L 293 97 L 293 132 L 323 132 L 323 170 L 348 170 L 348 398 Z"
-                    stroke="#9A7836"
-                    strokeWidth="0.9"
-                  />
-                  {/* Radiating Sunburst Lines from Center (200, 260) */}
-                  {Array.from({ length: 24 }, (_, i) => {
-                    const angle = (i * 15 * Math.PI) / 180;
-                    return (
-                      <line
-                        key={i}
-                        x1="200"
-                        y1="260"
-                        x2={200 + 130 * Math.cos(angle)}
-                        y2={260 + 130 * Math.sin(angle)}
-                        stroke={i % 2 === 0 ? '#9A7836' : '#121210'}
-                        strokeOpacity={i % 2 === 0 ? '0.45' : '0.18'}
-                        strokeWidth="0.8"
-                      />
-                    );
-                  })}
-                  {/* Rotating Astrolabe Ring */}
-                  <g className="animate-deco-spin" style={{ transformOrigin: '200px 260px' }}>
-                    <circle cx="200" cy="260" r="105" stroke="#121210" strokeWidth="1" />
-                    <rect
-                      x="126"
-                      y="186"
-                      width="148"
-                      height="148"
-                      stroke="#9A7836"
-                      strokeWidth="0.9"
-                    />
-                    <rect
-                      x="126"
-                      y="186"
-                      width="148"
-                      height="148"
-                      transform="rotate(45 200 260)"
-                      stroke="#121210"
-                      strokeWidth="0.75"
-                    />
-                  </g>
-                  {/* Stepped Monolith Pyramid at Base */}
-                  <polygon
-                    points="200,195 130,398 270,398"
-                    fill="#F4F1EA"
-                    stroke="#121210"
-                    strokeWidth="1.4"
-                  />
-                  <line x1="200" y1="45" x2="200" y2="398" stroke="#C83E2B" strokeWidth="1.2" />
-                  <circle cx="200" cy="195" r="5" fill="#C83E2B" />
-                </svg>
-              </div>
-
-              <button
-                onClick={() => scrollToChapter(0)}
-                className="w-full py-3.5 border border-[#121210] hover:bg-[#121210] hover:text-[#F4F1EA] transition-colors font-mono-archival text-[11px] tracking-[0.26em] uppercase cursor-pointer"
-              >
-                ENTER SCREENING ROOM [↓]
-              </button>
-            </div>
-          </div>
-
-          {/* =================================================================
-              WING DIRECTORY BAR (5 Architectural Columns on Paper)
-             ================================================================= */}
-          <div className="border-b border-[#121210]/20">
-            <div className="px-6 sm:px-12 py-4 border-b border-[#121210]/15 flex items-center justify-between font-mono-archival text-[10px] tracking-[0.24em] uppercase text-[#5C5A54]">
-              <span>SECTION I — CURATED WINGS</span>
-              {selectedWingId && (
+            {WINGS.map((w) => {
+              const isSelected = selectedWingId === w.id;
+              return (
                 <button
-                  onClick={() => setSelectedWingId(null)}
-                  className="text-[#C83E2B] underline cursor-pointer"
+                  key={w.id}
+                  onClick={() => {
+                    museumAudio.playTick();
+                    setSelectedWingId(isSelected ? null : w.id);
+                  }}
+                  className={`cursor-pointer px-3.5 py-2 border transition-all ${
+                    isSelected
+                      ? 'bg-white text-black border-white font-bold'
+                      : 'bg-black text-white/70 border-white/20 hover:border-white hover:text-white'
+                  }`}
                 >
-                  RESET FILTER [SHOW ALL 08]
+                  {w.code}. {w.title}
                 </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#121210]/20">
-              {WINGS.map((wing) => {
-                const isSelected = selectedWingId === wing.id;
-                const count = EXHIBITS.filter((e) => e.wingId === wing.id).length;
-                return (
-                  <button
-                    key={wing.id}
-                    onClick={() => {
-                      museumAudio.playTick();
-                      setSelectedWingId(isSelected ? null : wing.id);
-                    }}
-                    className={`p-6 text-left transition-colors cursor-pointer flex flex-col justify-between min-h-[168px] ${
-                      isSelected
-                        ? 'bg-[#121210] text-[#F4F1EA]'
-                        : 'hover:bg-[#EAE5DA] text-[#121210]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-mono-archival text-[10px] tracking-[0.24em]">
-                      <span className={isSelected ? 'text-[#C5A059]' : 'text-[#9A7836]'}>
-                        WING {wing.roman}
-                      </span>
-                      <span className="opacity-60">0{count} PLATES</span>
-                    </div>
-
-                    <div className="my-3">
-                      <h2 className="font-serif-editorial text-2xl font-normal tracking-tight">
-                        {wing.name}
-                      </h2>
-                      <p
-                        className={`text-xs font-serif-editorial italic mt-1 leading-relaxed ${
-                          isSelected ? 'text-[#F4F1EA]/75' : 'text-[#5C5A54]'
-                        }`}
-                      >
-                        {wing.subtitle}
-                      </p>
-                    </div>
-
-                    <div className="font-mono-archival text-[9px] tracking-[0.22em] uppercase opacity-60">
-                      {isSelected ? '[ ACTIVE FILTER ]' : 'FILTER CATALOG →'}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+              );
+            })}
           </div>
 
-          {/* =================================================================
-              CATALOG PLATE INDEX GRID (Exposed 1px Hairline Print Matrix)
-             ================================================================= */}
-          <div>
-            <div className="px-6 sm:px-12 py-4 border-b border-[#121210]/15 flex items-center justify-between font-mono-archival text-[10px] tracking-[0.24em] uppercase text-[#5C5A54]">
-              <span>SECTION II — ARCHIVAL PLATE INDEX</span>
-              <span>CLICK ANY PLATE TO INSPECT IN SCREENING ROOM</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#121210]/20">
-              {filteredExhibits.map((ex, idx) => (
-                <div
-                  key={ex.id}
-                  onClick={() => scrollToChapter(idx)}
-                  className="group cursor-pointer p-6 flex flex-col justify-between border-b border-[#121210]/20 hover:bg-[#EAE5DA]/80 transition-colors"
-                >
-                  {/* Top Catalog Row */}
-                  <div className="flex items-center justify-between font-mono-archival text-[10px] tracking-[0.22em] text-[#5C5A54] pb-4 border-b border-[#121210]/15">
-                    <span className="text-[#121210] font-medium">{ex.catalogNo}</span>
-                    <span>{ex.year}</span>
-                  </div>
-
-                  {/* Miniature Paper Art Deco Plate */}
-                  <div className="my-6 h-64 flex items-center justify-center overflow-hidden transition-transform duration-500 group-hover:scale-[1.03]">
-                    <ArtDecoPlate
-                      geometry={ex.geometry}
-                      catalogNo={ex.catalogNo}
-                      roman={ex.roman}
-                      mode="paper"
-                    />
-                  </div>
-
-                  {/* Plate Title & 3 Archival Spec Figures */}
-                  <div className="space-y-3 pt-4 border-t border-[#121210]/15">
-                    <div className="font-mono-archival text-[9px] tracking-[0.22em] uppercase text-[#9A7836]">
-                      {ex.wingName}
-                    </div>
-                    <h3 className="font-serif-editorial text-2xl font-normal text-[#121210] leading-snug group-hover:text-[#9A7836] transition-colors">
-                      {ex.title}
-                    </h3>
-                    <p className="font-serif-editorial italic text-sm text-[#5C5A54] line-clamp-2">
-                      {ex.subtitle}
-                    </p>
-
-                    <div className="pt-3 grid grid-cols-3 gap-2 border-t border-[#121210]/15 font-mono-archival text-[9px] tracking-[0.14em] uppercase">
-                      <div>
-                        <div className="text-[#5C5A54]">TIME</div>
-                        <div className="text-[#121210] font-medium mt-0.5">
-                          {ex.specs.duration}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[#5C5A54]">COST</div>
-                        <div className="text-[#121210] font-medium mt-0.5">
-                          {ex.specs.expenditure}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[#5C5A54]">OUTCOME</div>
-                        <div className="text-[#C83E2B] font-medium mt-0.5 truncate">
-                          {ex.specs.outcome}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          ACT II: PITCH-BLACK CINEMA SCREENING ROOM (#080807)
-         ===================================================================== */}
-      <div ref={screeningRoomRef} className="bg-[#080807] text-[#F4F1EA]">
-        {/* Theatrical A24 Title-Card Threshold Divider */}
-        <div className="border-b border-[#F4F1EA]/15 py-16 px-6 sm:px-12 text-center">
-          <div className="max-w-xl mx-auto space-y-3">
-            <div className="font-mono-archival text-[10px] tracking-[0.35em] text-[#C5A059] uppercase">
-              ACT II // FULL-SCALE PLATES
-            </div>
-            <h2 className="font-deco-display text-2xl sm:text-3xl tracking-[0.18em] uppercase font-normal text-[#F4F1EA]">
-              THE SCREENING ROOM
-            </h2>
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <div className="h-[1px] w-16 bg-[#C5A059]/40" />
-              <div className="w-1.5 h-1.5 rotate-45 bg-[#C5A059]" />
-              <div className="h-[1px] w-16 bg-[#C5A059]/40" />
-            </div>
-          </div>
-        </div>
-
-        {/* Full-Viewport (100vh) A24 + Art Deco Exhibit Chapters */}
-        {filteredExhibits.map((exhibit, index) => {
-          const respectCount = respectsMap[exhibit.id] ?? exhibit.initialRespects;
-          const isJustRespected = recentRespectId === exhibit.id;
-
-          return (
-            <article
-              key={exhibit.id}
-              ref={(el) => {
-                chapterRefs.current[index] = el;
-              }}
-              className="min-h-screen w-full border-b border-[#F4F1EA]/12 flex items-center"
-            >
-              <div className="max-w-[1440px] mx-auto w-full px-6 sm:px-12 py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-                {/* Left 6 Columns: Monumental Kinetic Art Deco SVG Plate */}
-                <div className="lg:col-span-6 flex items-center justify-center">
-                  <div className="w-full max-w-[500px]">
-                    <ArtDecoPlate
-                      geometry={exhibit.geometry}
-                      catalogNo={exhibit.catalogNo}
-                      roman={exhibit.roman}
-                      mode="cinema"
-                    />
-                  </div>
-                </div>
-
-                {/* Right 6 Columns: Stripped-Down Humble A24 Archival Spec */}
-                <div className="lg:col-span-6 space-y-10">
-                  {/* Top Archival Classification Line */}
-                  <div className="space-y-3 border-b border-[#F4F1EA]/15 pb-6">
-                    <div className="flex items-center justify-between font-mono-archival text-[11px] tracking-[0.28em] uppercase text-[#C5A059]">
-                      <span>
-                        {exhibit.catalogNo} // PLATE {exhibit.roman}
-                      </span>
-                      <span className="text-[#F4F1EA]/50">{exhibit.year}</span>
-                    </div>
-
-                    <div className="font-mono-archival text-[10px] tracking-[0.24em] uppercase text-[#F4F1EA]/45">
-                      WING: {exhibit.wingName}
-                    </div>
-                  </div>
-
-                  {/* Monumental Title & Quiet Subtitle */}
-                  <div className="space-y-3">
-                    <h3 className="font-serif-editorial text-4xl sm:text-6xl font-light tracking-tight leading-[1.04] text-[#F4F1EA]">
-                      {exhibit.title}
-                    </h3>
-                    <p className="font-serif-editorial italic text-xl sm:text-2xl text-[#C5A059] font-light">
-                      {exhibit.subtitle}
-                    </p>
-                  </div>
-
-                  {/* Quiet 2-Line Archival Note */}
-                  <p className="font-serif-editorial text-lg sm:text-xl text-[#F4F1EA]/75 font-light leading-relaxed max-w-xl">
-                    {exhibit.reflection}
-                  </p>
-
-                  {/* 3 Clean Spec Figures in Exposed Hairline Grid */}
-                  <div className="grid grid-cols-3 border-y border-[#F4F1EA]/20 divide-x divide-[#F4F1EA]/20 py-5 font-mono-archival">
-                    <div className="pr-4">
-                      <div className="text-[10px] tracking-[0.24em] text-[#F4F1EA]/45 uppercase">
-                        DURATION
-                      </div>
-                      <div className="text-base sm:text-xl text-[#F4F1EA] mt-1.5">
-                        {exhibit.specs.duration}
-                      </div>
-                    </div>
-
-                    <div className="px-4">
-                      <div className="text-[10px] tracking-[0.24em] text-[#F4F1EA]/45 uppercase">
-                        EXPENDITURE
-                      </div>
-                      <div className="text-base sm:text-xl text-[#C5A059] mt-1.5">
-                        {exhibit.specs.expenditure}
-                      </div>
-                    </div>
-
-                    <div className="pl-4">
-                      <div className="text-[10px] tracking-[0.24em] text-[#F4F1EA]/45 uppercase">
-                        OUTCOME
-                      </div>
-                      <div className="text-base sm:text-xl text-[#C83E2B] mt-1.5">
-                        {exhibit.specs.outcome}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Bottom Bar: Subtle Monochrome Respects Mark & Chapter Stepper */}
-                  <div className="pt-2 flex flex-wrap items-center justify-between gap-4 font-mono-archival text-[11px] tracking-[0.22em] uppercase">
-                    <button
-                      onClick={() => handlePayRespect(exhibit.id)}
-                      className={`cursor-pointer px-5 py-3 border transition-all flex items-center gap-4 ${
-                        isJustRespected
-                          ? 'border-[#C5A059] bg-[#C5A059]/15 text-[#F4F1EA]'
-                          : 'border-[#F4F1EA]/25 text-[#F4F1EA]/80 hover:border-[#C5A059] hover:text-[#F4F1EA]'
-                      }`}
-                    >
-                      <span>PAY RESPECTS [F]</span>
-                      <span className="text-[#C5A059]">{respectCount}</span>
-                    </button>
-
-                    <div className="flex items-center gap-4 text-[#F4F1EA]/55">
-                      {index > 0 && (
-                        <button
-                          onClick={() => scrollToChapter(index - 1)}
-                          className="cursor-pointer hover:text-[#C5A059] transition-colors"
-                        >
-                          [↑ PREV]
-                        </button>
-                      )}
-                      {index < filteredExhibits.length - 1 ? (
-                        <button
-                          onClick={() => scrollToChapter(index + 1)}
-                          className="cursor-pointer hover:text-[#C5A059] transition-colors"
-                        >
-                          [NEXT PLATE ↓]
-                        </button>
-                      ) : (
-                        <button
-                          onClick={scrollToIndexTop}
-                          className="cursor-pointer hover:text-[#C5A059] transition-colors"
-                        >
-                          [RETURN TO INDEX ↑]
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </article>
-          );
-        })}
-
-        {/* ===================================================================
-            MINIMALIST ARCHIVAL COLOPHON & SUBMISSION NOTE
-           =================================================================== */}
-        <footer className="max-w-[1440px] mx-auto px-6 sm:px-12 py-20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-8 font-mono-archival text-[11px] tracking-[0.22em] uppercase text-[#F4F1EA]/50">
-          <div className="space-y-2">
-            <div className="text-[#F4F1EA]">MUSEUM OF FAILURE // ARCHIVAL REGISTRY</div>
-            <div>ALL WORKS CATALOGUED IN GOOD FAITH.</div>
-          </div>
-
-          <div className="flex items-center gap-6">
-            <a
-              href="mailto:archive@museumoffailure.org?subject=Archival%20Submission"
-              className="px-5 py-3 border border-[#F4F1EA]/25 text-[#F4F1EA] hover:border-[#C5A059] hover:text-[#C5A059] transition-colors"
-            >
-              SUBMIT AN ATTEMPT [MAILTO]
-            </a>
-            <button
-              onClick={scrollToIndexTop}
-              className="cursor-pointer hover:text-[#C5A059] transition-colors"
-            >
-              TOP [↑]
-            </button>
+          <div className="hidden md:flex items-center gap-4 font-mono-code text-[11px] tracking-[0.2em] text-white/60 uppercase">
+            <span>SELECT ANY ARTIFACT FOR FULL-SCREEN SHADE TAKEOVER</span>
           </div>
         </footer>
       </div>
+
+      {/* =====================================================================
+          MODE 2: FULL-SCREEN SHADE TAKEOVER (100vw × 100vh)
+          Occupies the entire screen while everything around it dissolves into
+          deep dark gradient shades.
+         ===================================================================== */}
+      {activeExhibit && (
+        <div className="fixed inset-0 z-40 w-screen h-screen bg-black overflow-hidden flex flex-col justify-between animate-fadeIn">
+          {/* FULL-SCREEN SPOTLIGHT ARTWORK EMERGING FROM PITCH DARKNESS */}
+          <div className="absolute inset-0 w-full h-full pointer-events-none">
+            <div className="relative w-full lg:w-[60%] h-full">
+              <img
+                key={activeExhibit.image}
+                src={activeExhibit.image}
+                alt={activeExhibit.title}
+                className="w-full h-full object-cover object-center scale-105 transition-all duration-700"
+              />
+              {/* Heavy Directional & Radial Dark Gradient Shades swallowing the edges */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(circle at 44% 48%, rgba(0,0,0,0) 15%, rgba(0,0,0,0.65) 55%, #000000 84%), linear-gradient(90deg, #000000 0%, rgba(0,0,0,0.15) 18%, rgba(0,0,0,0.15) 55%, rgba(0,0,0,0.92) 82%, #000000 100%), linear-gradient(180deg, #000000 0%, rgba(0,0,0,0.1) 18%, rgba(0,0,0,0.15) 78%, #000000 100%)',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* PERIPHERAL LEFT SHADOW STEPPER (Previous Failure Lurking in the Dark) */}
+          {prevExhibit && (
+            <button
+              onClick={() => handleStepExhibit(prevExhibit)}
+              title={`Previous: ${prevExhibit.title}`}
+              className="hidden xl:flex fixed left-0 top-1/2 -translate-y-1/2 z-50 h-64 w-20 items-center justify-start pl-4 bg-gradient-to-r from-black via-black/70 to-transparent opacity-50 hover:opacity-100 hover:w-56 transition-all duration-300 group cursor-pointer text-left"
+            >
+              <div className="space-y-1">
+                <div className="font-mono-code text-[10px] tracking-[0.25em] text-white/60 uppercase">
+                  ← PREV [{prevExhibit.number}]
+                </div>
+                <div className="hidden group-hover:block font-display text-sm font-bold text-white leading-snug pr-4">
+                  {prevExhibit.title}
+                </div>
+              </div>
+            </button>
+          )}
+
+          {/* PERIPHERAL RIGHT SHADOW STEPPER (Next Failure Lurking in the Dark) */}
+          {nextExhibit && (
+            <button
+              onClick={() => handleStepExhibit(nextExhibit)}
+              title={`Next: ${nextExhibit.title}`}
+              className="hidden xl:flex fixed right-0 top-1/2 -translate-y-1/2 z-50 h-64 w-20 items-center justify-end pr-4 bg-gradient-to-l from-black via-black/70 to-transparent opacity-50 hover:opacity-100 hover:w-56 transition-all duration-300 group cursor-pointer text-right"
+            >
+              <div className="space-y-1">
+                <div className="font-mono-code text-[10px] tracking-[0.25em] text-white/60 uppercase">
+                  NEXT [{nextExhibit.number}] →
+                </div>
+                <div className="hidden group-hover:block font-display text-sm font-bold text-white leading-snug pl-4">
+                  {nextExhibit.title}
+                </div>
+              </div>
+            </button>
+          )}
+
+          {/* TOP FULL-SCREEN HUD BAR */}
+          <div className="relative z-30 w-full px-6 sm:px-14 pt-7 pb-4 flex items-center justify-between bg-gradient-to-b from-black via-black/80 to-transparent">
+            <div className="flex items-center gap-4 font-mono-code text-xs tracking-[0.26em] uppercase">
+              <span className="px-2.5 py-1 bg-white text-black font-bold">
+                ARTIFACT {activeExhibit.number} / 0{visibleExhibits.length}
+              </span>
+              <span className="text-white/75 hidden sm:inline">
+                {activeExhibit.wingTitle}
+              </span>
+              <span className="text-white/40">// {activeExhibit.year}</span>
+            </div>
+
+            <button
+              onClick={handleCloseTakeover}
+              className="cursor-pointer px-5 py-2.5 bg-white text-black font-mono-code text-xs font-bold tracking-[0.22em] uppercase hover:bg-white/85 transition-colors"
+            >
+              RETURN TO SHADOW MAP [ESC]
+            </button>
+          </div>
+
+          {/* CENTER FULL-SCREEN DOSSIER CONTENT */}
+          <div className="relative z-30 flex-1 w-full max-w-[1560px] mx-auto px-6 sm:px-14 grid grid-cols-1 lg:grid-cols-12 items-center overflow-y-auto custom-scroll">
+            {/* Left 5 Columns: Clear Spotlight Viewport over the Photograph */}
+            <div className="hidden lg:flex lg:col-span-5 h-full items-end pb-12 pointer-events-none">
+              <div className="bg-black/80 backdrop-blur-md border-l-2 border-white pl-4 py-2">
+                <div className="font-mono-code text-[10px] tracking-[0.25em] uppercase text-white/60">
+                  STILL-LIFE ARCHIVE // NO. {activeExhibit.number}
+                </div>
+                <div className="font-serif-editorial italic text-lg text-white">
+                  &ldquo;{activeExhibit.subtitle}&rdquo;
+                </div>
+              </div>
+            </div>
+
+            {/* Right 7 Columns: High-Contrast Multi-Chapter Dossier Emerging from Dark Shade */}
+            <div className="lg:col-span-7 py-6 lg:pl-10 space-y-7">
+              {/* Monumental High-Contrast Title & Subtitle */}
+              <div className="space-y-2">
+                <h2 className="font-display text-4xl sm:text-6xl xl:text-[4.25rem] font-extrabold text-white tracking-[-0.03em] leading-[0.95] uppercase">
+                  {activeExhibit.title}
+                </h2>
+                <p className="font-serif-editorial italic text-xl sm:text-2xl text-white/85 font-normal">
+                  {activeExhibit.subtitle}
+                </p>
+              </div>
+
+              {/* 4 High-Contrast Hard Metrics Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 border-y border-white/25 py-4 gap-4 font-mono-code">
+                <div>
+                  <div className="text-[10px] tracking-[0.22em] text-white/55 uppercase">
+                    CAPITAL BURNT
+                  </div>
+                  <div className="text-lg sm:text-xl font-bold text-white mt-0.5">
+                    {activeExhibit.metrics.capital}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] tracking-[0.22em] text-white/55 uppercase">
+                    DURATION
+                  </div>
+                  <div className="text-lg sm:text-xl font-bold text-white mt-0.5">
+                    {activeExhibit.metrics.duration}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] tracking-[0.22em] text-white/55 uppercase">
+                    PEAK SCALE
+                  </div>
+                  <div className="text-lg sm:text-xl font-bold text-white mt-0.5">
+                    {activeExhibit.metrics.scale}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] tracking-[0.22em] text-white/55 uppercase">
+                    FINAL OUTCOME
+                  </div>
+                  <div className="text-lg sm:text-xl font-bold text-red-400 mt-0.5">
+                    {activeExhibit.metrics.outcome}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3-CHAPTER INTERACTIVE LAYER SWITCHER */}
+              <div className="flex flex-wrap items-center gap-2 font-mono-code text-xs tracking-[0.2em] uppercase">
+                <button
+                  onClick={() => {
+                    museumAudio.playTick();
+                    setActiveChapter('vision');
+                  }}
+                  className={`cursor-pointer px-4 py-2.5 border transition-all ${
+                    activeChapter === 'vision'
+                      ? 'bg-white text-black border-white font-bold'
+                      : 'bg-black/70 text-white/70 border-white/25 hover:border-white hover:text-white'
+                  }`}
+                >
+                  01 // THE VISION
+                </button>
+                <button
+                  onClick={() => {
+                    museumAudio.playTick();
+                    setActiveChapter('collapse');
+                  }}
+                  className={`cursor-pointer px-4 py-2.5 border transition-all ${
+                    activeChapter === 'collapse'
+                      ? 'bg-white text-black border-white font-bold'
+                      : 'bg-black/70 text-white/70 border-white/25 hover:border-white hover:text-white'
+                  }`}
+                >
+                  02 // THE COLLAPSE
+                </button>
+                <button
+                  onClick={() => {
+                    museumAudio.playTick();
+                    setActiveChapter('postmortem');
+                  }}
+                  className={`cursor-pointer px-4 py-2.5 border transition-all ${
+                    activeChapter === 'postmortem'
+                      ? 'bg-white text-black border-white font-bold'
+                      : 'bg-black/70 text-white/70 border-white/25 hover:border-white hover:text-white'
+                  }`}
+                >
+                  03 // POST-MORTEM & ARTIFACT
+                </button>
+              </div>
+
+              {/* ===============================================================
+                  CHAPTER 01: THE VISION (Thesis, Architecture, Ambition)
+                 =============================================================== */}
+              {activeChapter === 'vision' && (
+                <div className="space-y-6 bg-black/75 backdrop-blur-md p-6 border border-white/20">
+                  <div>
+                    <div className="font-mono-code text-[10px] tracking-[0.25em] text-white/55 uppercase mb-2">
+                      THE ORIGINAL HYPOTHESIS
+                    </div>
+                    <p className="font-sans-clean text-base sm:text-lg text-white leading-relaxed">
+                      {activeExhibit.vision.thesis}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-white/15">
+                    <div>
+                      <div className="font-mono-code text-[10px] tracking-[0.25em] text-white/55 uppercase mb-1.5">
+                        ENGINEERED ARCHITECTURE
+                      </div>
+                      <p className="font-sans-clean text-sm text-white/85 leading-relaxed">
+                        {activeExhibit.vision.architecture}
+                      </p>
+                    </div>
+                    <div>
+                      <div className="font-mono-code text-[10px] tracking-[0.25em] text-white/55 uppercase mb-1.5">
+                        INTENDED AMBITION
+                      </div>
+                      <p className="font-sans-clean text-sm text-white/85 leading-relaxed">
+                        {activeExhibit.vision.ambition}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ===============================================================
+                  CHAPTER 02: THE COLLAPSE (Point of Failure & Incident Timeline)
+                 =============================================================== */}
+              {activeChapter === 'collapse' && (
+                <div className="space-y-5 bg-black/75 backdrop-blur-md p-6 border border-white/20">
+                  <div className="border-l-4 border-red-500 pl-4 py-1">
+                    <div className="font-mono-code text-[10px] tracking-[0.25em] text-red-400 uppercase">
+                      PRIMARY POINT OF FAILURE
+                    </div>
+                    <p className="font-sans-clean text-base font-medium text-white mt-1 leading-relaxed">
+                      {activeExhibit.collapse.pointOfFailure}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-white/15">
+                    {activeExhibit.collapse.timeline.map((step, i) => (
+                      <div
+                        key={i}
+                        className="p-3.5 border border-white/15 bg-white/[0.03] space-y-1"
+                      >
+                        <div className="flex items-center justify-between font-mono-code text-[11px] tracking-[0.18em]">
+                          <span className="text-white font-bold">{step.event}</span>
+                          <span className="text-white/55">{step.time}</span>
+                        </div>
+                        <p className="font-sans-clean text-xs sm:text-sm text-white/80 leading-relaxed">
+                          {step.detail}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ===============================================================
+                  CHAPTER 03: POST-MORTEM & SURVIVING ARTIFACT
+                 =============================================================== */}
+              {activeChapter === 'postmortem' && (
+                <div className="space-y-5 bg-black/75 backdrop-blur-md p-6 border border-white/20">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                      <div className="font-mono-code text-[10px] tracking-[0.25em] text-white/55 uppercase mb-1">
+                        WHAT REMAINS TODAY
+                      </div>
+                      <p className="font-sans-clean text-sm text-white/90 leading-relaxed">
+                        {activeExhibit.postMortem.whatRemains}
+                      </p>
+                    </div>
+                    <div>
+                      <div className="font-mono-code text-[10px] tracking-[0.25em] text-white/55 uppercase mb-1">
+                        ENDURING TAKEAWAY
+                      </div>
+                      <p className="font-serif-editorial italic text-base sm:text-lg text-white leading-relaxed">
+                        &ldquo;{activeExhibit.postMortem.lesson}&rdquo;
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-white/15">
+                    <div className="font-mono-code text-[10px] tracking-[0.22em] text-white/60 uppercase mb-2">
+                      ARCHIVAL EVIDENCE // {activeExhibit.postMortem.artifactTitle}
+                    </div>
+                    <pre className="p-4 bg-black border border-white/25 font-mono-code text-xs text-white/90 overflow-x-auto leading-relaxed">
+                      {activeExhibit.postMortem.artifactLog}
+                    </pre>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* BOTTOM FULL-SCREEN NAVIGATION & RESPECTS BAR */}
+          <div className="relative z-30 w-full px-6 sm:px-14 py-5 border-t border-white/15 bg-black/90 backdrop-blur-md flex flex-wrap items-center justify-between gap-4 font-mono-code text-xs tracking-[0.2em] uppercase">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => handlePayRespect(activeExhibit.id)}
+                className={`cursor-pointer px-5 py-2.5 border transition-all flex items-center gap-3 ${
+                  justRespected
+                    ? 'bg-white text-black border-white font-bold'
+                    : 'bg-black text-white border-white/40 hover:border-white'
+                }`}
+              >
+                <span>PAY RESPECTS [F]</span>
+                <span className="px-2 py-0.5 bg-white/15 text-white font-bold">
+                  {respectsMap[activeExhibit.id] ?? activeExhibit.initialRespects}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => handleStepExhibit(prevExhibit)}
+                className="cursor-pointer px-4 py-2.5 border border-white/25 text-white/80 hover:border-white hover:text-white transition-colors"
+              >
+                ← PREV [{prevExhibit?.number}]
+              </button>
+              <button
+                onClick={() => handleStepExhibit(nextExhibit)}
+                className="cursor-pointer px-4 py-2.5 bg-white text-black font-bold hover:bg-white/85 transition-colors"
+              >
+                NEXT ARTIFACT [{nextExhibit?.number}] →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
