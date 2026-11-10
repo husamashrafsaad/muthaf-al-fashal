@@ -1,280 +1,229 @@
-export interface Exhibit {
-  id: string;
-  wingId: string;
-  title: string;
-  subtitle: string;
-  year: string;
-  medium: string;
-  artist: string;
-  status: string;
-  causeOfDeath: string;
-  squandered: {
-    funds: string;
-    hours: string;
-    dau: string;
-    lifespan: string;
-    coffeeCups: string;
-  };
-  curatorCritique: string;
-  historicalPrecedent: string;
-  crimeSceneLabel: string;
-  crimeSceneSnippet: string;
-  visualType: 'cloud-loop' | 'todo-k8s' | 'smart-toaster' | 'pet-blockchain' | 'ai-wrapper' | 'friday-deploy' | 'island-uber' | 'neural-fork';
-  accentColor: string;
-  initialTributes: number;
-}
+export type DecoGeometryType =
+  | 'ouroboros-sunburst'
+  | 'ziggurat-monolith'
+  | 'fractured-pendulum'
+  | 'eclipse-prism'
+  | 'horizon-meridian'
+  | 'tabula-rasa-grid'
+  | 'metronome-vault'
+  | 'bismuth-lattice';
 
 export interface Wing {
   id: string;
+  roman: string;
+  code: string;
   name: string;
-  latinMotto: string;
-  description: string;
-  accent: string;
-  roomNumber: string;
+  subtitle: string;
+}
+
+export interface Exhibit {
+  id: string;
+  catalogNo: string;
+  roman: string;
+  wingId: string;
+  wingName: string;
+  title: string;
+  subtitle: string;
+  year: string;
+  reflection: string;
+  specs: {
+    duration: string;
+    expenditure: string;
+    outcome: string;
+  };
+  geometry: DecoGeometryType;
+  initialRespects: number;
 }
 
 export const WINGS: Wing[] = [
   {
-    id: 'ai-wrappers',
-    name: 'The Wing of Premature Artificial Intelligence',
-    latinMotto: 'Omnis Caelo Wrapper Est',
-    description: 'A tribute to multi-million dollar pitch decks built on 14 lines of OpenAI prompt orchestration and unwarranted hubris.',
-    accent: '#38bdf8',
-    roomNumber: 'Gallery I',
+    id: 'automata',
+    roman: 'I',
+    code: 'WING 01',
+    name: 'Automata & Inference',
+    subtitle: 'Synthetic reasoning models and premature abstractions.',
   },
   {
-    id: 'side-projects',
-    name: 'The Rotunda of Over-Engineered Side Projects',
-    latinMotto: 'Kubernetes Pro Nihilo',
-    description: 'Honoring straightforward CRUD applications elevated to 24 multi-region microservices, Event Sourcing, and zero active users.',
-    accent: '#fbbf24',
-    roomNumber: 'Gallery II',
+    id: 'architecture',
+    roman: 'II',
+    code: 'WING 02',
+    name: 'Monumental Systems',
+    subtitle: 'Distributed infrastructures built for audiences of one.',
   },
   {
-    id: 'hardware-iot',
-    name: 'The Salon of Hardware & IoT Follies',
-    latinMotto: 'Ferrum Sine Ratio',
-    description: 'Celebrating everyday household objects tragically cursed with Wi-Fi chips, companion subscriptions, and mandatory Bluetooth pairing.',
-    accent: '#f87171',
-    roomNumber: 'Gallery III',
+    id: 'apparatus',
+    roman: 'III',
+    code: 'WING 03',
+    name: 'Physical Apparatus',
+    subtitle: 'Domestic objects burdened with network dependencies.',
   },
   {
-    id: 'startups',
-    name: 'The Crypt of Vanished Startups',
-    latinMotto: 'Ars Longa, Runway Brevis',
-    description: 'Preserving the memory of venture-backed dreams that evaporated before the Series A coffee was even cold.',
-    accent: '#a855f7',
-    roomNumber: 'Gallery IV',
+    id: 'ventures',
+    roman: 'IV',
+    code: 'WING 04',
+    name: 'Short-Lived Ventures',
+    subtitle: 'Enterprises that mistook capital for necessity.',
   },
   {
-    id: 'heroic-hacks',
-    name: 'The Vault of Heroic Hacks & Friday Deploys',
-    latinMotto: 'In Productionem Confidimus',
-    description: 'Monuments to the fearless souls who ran unvetted SQL updates at 4:58 PM right before a three-day holiday weekend.',
-    accent: '#34d399',
-    roomNumber: 'Gallery V',
+    id: 'operations',
+    roman: 'V',
+    code: 'WING 05',
+    name: 'Irreversible Operations',
+    subtitle: 'Single commands that concluded years of quiet labor.',
   },
 ];
 
 export const EXHIBITS: Exhibit[] = [
   {
-    id: 'infinite-cloud-loop',
-    wingId: 'heroic-hacks',
-    title: 'The $12,410 Infinite Cloud Loop',
-    subtitle: 'A study in exponential billable invocation and recursive optimism',
+    id: 'recursive-meridian',
+    catalogNo: 'NO. 01',
+    roman: 'I',
+    wingId: 'operations',
+    wingName: 'Irreversible Operations',
+    title: 'The Recursive Billing Meridian',
+    subtitle: 'Self-triggering cloud storage listener in an unbounded loop',
     year: '2024',
-    medium: 'AWS Lambda, SQS Dead-Letter Denial & CloudWatch Tears',
-    artist: 'Lead Architect (Status: Currently Out of Office)',
-    status: 'Catastrophic Masterpiece',
-    causeOfDeath: 'A serverless function that listened to an S3 bucket, wrote to the same S3 bucket, and was blessed with unlimited auto-scaling.',
-    squandered: {
-      funds: '$12,410.88',
-      hours: '340 engineering hours',
-      dau: '0 (48.2M bot invocations)',
-      lifespan: '4 hours, 12 minutes',
-      coffeeCups: '42 cold espressos',
+    reflection:
+      'An automated archival worker wrote its own receipt back into the watched bucket it monitored. It operated at peak theoretical concurrency for four hours before anyone woke.',
+    specs: {
+      duration: '04H 12M',
+      expenditure: '$12,410',
+      outcome: '48.2M EMPTY FILES',
     },
-    curatorCritique: 'Observe the sublime upward trajectory of the cost curve. Where pedestrian minds observe an unmitigated disaster, the true connoisseur perceives an ecstasy of raw throughput. For 252 fleeting minutes, this single student of architecture commanded more computational firepower than NASA did to reach the Moon.',
-    historicalPrecedent: 'Direct heir to Prometheus stealing fire from the gods, except Prometheus did not get billed per gigabyte-second.',
-    crimeSceneLabel: 'Autopsy of the CloudWatch Graph',
-    crimeSceneSnippet: 'ERROR: Rate limit exceeded. Spawning 10,000 additional worker instances to process the backlog of error reports.',
-    visualType: 'cloud-loop',
-    accentColor: '#f97316',
-    initialTributes: 412,
+    geometry: 'ouroboros-sunburst',
+    initialRespects: 142,
   },
   {
-    id: 'k8s-todo-app',
-    wingId: 'side-projects',
-    title: 'The Distributed High-Availability Todo List',
-    subtitle: 'Enterprise-grade task management for remembering to buy oat milk',
+    id: 'ziggurat-for-one',
+    catalogNo: 'NO. 02',
+    roman: 'II',
+    wingId: 'architecture',
+    wingName: 'Monumental Systems',
+    title: 'Ziggurat for a Single Checklist',
+    subtitle: 'Multi-region consensus cluster for personal daily errands',
     year: '2023',
-    medium: 'Rust, Apache Kafka, Istio Service Mesh, and 8 EKS Nodes',
-    artist: 'Anonymous Full-Stack Perfectionist',
-    status: 'Masterpiece of Over-Engineering',
-    causeOfDeath: 'The creator spent 9 months setting up multi-cluster failover and forgot to ever implement the "Edit Task" button.',
-    squandered: {
-      funds: '$3,850 in cloud clusters',
-      hours: '620 weekends',
-      dau: '1 (creator running curl)',
-      lifespan: '270 days without a single completed task',
-      coffeeCups: '318 pour-overs',
+    reflection:
+      'Nine months were devoted to orchestrating zero-downtime failover across three continents. The interface for marking a task complete was never started.',
+    specs: {
+      duration: '38 WEEKS',
+      expenditure: '$3,850',
+      outcome: '1 ACTIVE USER',
     },
-    curatorCritique: 'A breathtaking monument to avoidance. The artist did not want to clean their apartment or do their laundry, so they erected a monument of event-driven distributed consensus capable of handling 200,000 transactions per second for a grocery list of four items.',
-    historicalPrecedent: 'The Great Wall of China, had it been built solely to guard an empty pickle jar.',
-    crimeSceneLabel: 'Artifact: architecture-v3-final-FINAL.png',
-    crimeSceneSnippet: 'helm install todo-backend --set replicaCount=18 --set redis.cluster.enabled=true --set kafka.partitions=64',
-    visualType: 'todo-k8s',
-    accentColor: '#eab308',
-    initialTributes: 689,
+    geometry: 'ziggurat-monolith',
+    initialRespects: 218,
   },
   {
-    id: 'bluetooth-toaster',
-    wingId: 'hardware-iot',
-    title: 'The Smart Crust: OTA Subscription Toaster',
-    subtitle: 'Golden-brown carbohydrate crisping with obligatory firmware updates',
+    id: 'tethered-hearth',
+    catalogNo: 'NO. 03',
+    roman: 'III',
+    wingId: 'apparatus',
+    wingName: 'Physical Apparatus',
+    title: 'The Tethered Heating Element',
+    subtitle: 'Countertop appliance dependent on remote certificate authority',
     year: '2022',
-    medium: 'Anodized Aluminum, ESP32, and Mandatory 2.4GHz Wi-Fi',
-    artist: 'Former Silicon Valley Hardware Visionary',
-    status: 'Hardware Relic',
-    causeOfDeath: 'Refused to toast sourdough until user accepted updated Terms of Service via a crashing Flutter app on iOS 16.',
-    squandered: {
-      funds: '$1.4M Kickstarter Capital',
-      hours: '2.5 years of tooling iterations',
-      dau: '0 (98% bricked during daylight savings)',
-      lifespan: '14 days post-shipment',
-      coffeeCups: '850 cold brews',
+    reflection:
+      'Designed to calibrate thermal browning via cloud telemetry. When theauthentication server expired in November, the heating coils remained permanently cold.',
+    specs: {
+      duration: '30 MONTHS',
+      expenditure: '$1.40M',
+      outcome: 'DECOMMISSIONED',
     },
-    curatorCritique: 'The audacity here is transcendent. Why simply enjoy warm toast when you can instead experience the existential dread of a device refusing heating-element activation because its SSL root certificates expired at 7:00 AM on a Monday morning?',
-    historicalPrecedent: 'Pandora opening the forbidden box, only to find a 403 Forbidden payload.',
-    crimeSceneLabel: 'Firmware Log Error 0x88F',
-    crimeSceneSnippet: 'CRITICAL: Toasting suspended. Unable to sync bread browning preference with AWS us-east-1.',
-    visualType: 'smart-toaster',
-    accentColor: '#ef4444',
-    initialTributes: 523,
+    geometry: 'fractured-pendulum',
+    initialRespects: 184,
   },
   {
-    id: 'ai-prompt-wrapper-unicorn',
-    wingId: 'ai-wrappers',
-    title: 'Synthetica: The $50M Prompt Wrapper',
-    subtitle: 'An artisanal wrapper around gpt-3.5-turbo with a gradient background',
+    id: 'gilded-preface',
+    catalogNo: 'NO. 04',
+    roman: 'IV',
+    wingId: 'automata',
+    wingName: 'Automata & Inference',
+    title: 'The Thin Veneer',
+    subtitle: 'Bespoke interface wrapping a single upstream system instruction',
     year: '2024',
-    medium: 'Next.js 13, Stripe Checkout, and 1 System Prompt',
-    artist: 'Two 22-Year-Old Ex-Consultants',
-    status: 'Glorious Folly',
-    causeOfDeath: 'OpenAI released the exact same capability as a free native checkbox 48 hours after their Seed round closed.',
-    squandered: {
-      funds: '$2.2M Seed Round (mostly spent on Miami billboards)',
-      hours: '3 weeks of coding, 9 months of tweeting',
-      dau: '12 free-tier trial churns',
-      lifespan: '48 hours of enterprise relevance',
-      coffeeCups: '210 oat milk cortados',
+    reflection:
+      'Forty-three lines of request forwarding paired with nine months of typographic refinement. Rendered obsolete on a Tuesday afternoon by a native upstream toggle.',
+    specs: {
+      duration: '09 MONTHS',
+      expenditure: '$420,000',
+      outcome: 'SUPERSEDED',
     },
-    curatorCritique: 'The curation team admires the pristine economy of effort. 43 lines of TypeScript calling completions API, enveloped in a $12,000 custom web design featuring glowing purple glassmorphism. It captured the exact zeitgeist of modern technological hysteria.',
-    historicalPrecedent: 'The Dutch Tulip Mania, but executed at 120 tokens per second.',
-    crimeSceneLabel: 'Pitch Deck Slide 14: Moat',
-    crimeSceneSnippet: '“Our moat is proprietary prompt engineering: We told the AI to think step-by-step and sound friendly.”',
-    visualType: 'ai-wrapper',
-    accentColor: '#38bdf8',
-    initialTributes: 978,
+    geometry: 'eclipse-prism',
+    initialRespects: 309,
   },
   {
-    id: 'uber-for-private-islands',
-    wingId: 'startups',
-    title: 'Atoll: The On-Demand Archipelago',
-    subtitle: 'Disrupting private island timeshares with blockchain tokenization',
+    id: 'archipelago-index',
+    catalogNo: 'NO. 05',
+    roman: 'V',
+    wingId: 'ventures',
+    wingName: 'Short-Lived Ventures',
+    title: 'The Fractional Archipelago',
+    subtitle: 'On-demand reservation ledger for private maritime estates',
     year: '2023',
-    medium: 'Pitch Deck, Figma Prototyping, and Unshakable Confidence',
-    artist: 'Founders Guild of South Beach',
-    status: 'Sublime Misfire',
-    causeOfDeath: 'Discovered that ultra-wealthy private island owners do not actually want strangers renting their cabanas for 45 minutes.',
-    squandered: {
-      funds: '$850k Angel Capital',
-      hours: '18 months of yacht networking',
-      dau: '0 (aside from the co-founders’ girlfriends)',
-      lifespan: 'Duration of Miami Tech Week',
-      coffeeCups: '400 espresso martinis',
+    reflection:
+      'Built on the quiet assumption that owners of remote islands wished to share them by the hour. The booking engine processed zero transactions across eighteen months.',
+    specs: {
+      duration: '18 MONTHS',
+      expenditure: '$850,000',
+      outcome: '0 RESERVATIONS',
     },
-    curatorCritique: 'Notice how cleanly the hypothesis untethers from reality. A platform predicated entirely on the idea that fractional billionaire amenities could be booked with the casual ease of ordering late-night mozzarella sticks. Pure poetry of delusion.',
-    historicalPrecedent: 'The legendary sunken city of Atlantis, but with an annual recurring subscription model.',
-    crimeSceneLabel: 'Board Meeting Minutes (Excerpt)',
-    crimeSceneSnippet: '“Q2 Key Metric: We have successfully secured a verbal maybe from a guy who once rented a jet ski in the Bahamas.”',
-    visualType: 'island-uber',
-    accentColor: '#c084fc',
-    initialTributes: 341,
+    geometry: 'horizon-meridian',
+    initialRespects: 96,
   },
   {
-    id: 'friday-prod-drop',
-    wingId: 'heroic-hacks',
-    title: 'The Great Drop of 4:59 PM',
-    subtitle: 'Wherein a single unindexed WHERE clause met the primary customer database',
+    id: 'tabula-rasa-1659',
+    catalogNo: 'NO. 06',
+    roman: 'VI',
+    wingId: 'operations',
+    wingName: 'Irreversible Operations',
+    title: 'Tabula Rasa at 16:59',
+    subtitle: 'Unqualified deletion statement executed on primary ledger',
     year: '2023',
-    medium: 'psql cli, terminal courage, and zero transaction boundaries',
-    artist: 'Junior Engineer with Sudo Access',
-    status: 'Sacred Blunder',
-    causeOfDeath: 'DELETE FROM users; followed by a cold, 10-second silence as the terminal printed DELETE 2,841,920.',
-    squandered: {
-      funds: '$88,000 in SLA penalties',
-      hours: '72 consecutive hours of point-in-time recovery',
-      dau: '0 for the entire holiday weekend',
-      lifespan: 'Instantaneous',
-      coffeeCups: '120 Red Bulls',
+    reflection:
+      'Eighteen characters entered into a production terminal without a transaction block. Four years of accumulated records vanished in forty milliseconds.',
+    specs: {
+      duration: '0.04 SEC',
+      expenditure: '$88,000',
+      outcome: '2.84M ROWS LOST',
     },
-    curatorCritique: 'The minimalist composition is breathtaking. With just eighteen characters, the artist erased four years of human transactional commerce. No baroque flourish, no warning dialog—just pure, uncompromising action.',
-    historicalPrecedent: 'The Library of Alexandria, reenacted in PostgreSQL 14.',
-    crimeSceneLabel: 'Terminal History Line 1842',
-    crimeSceneSnippet: 'psql production_db -c "DELETE FROM users WHERE test_user = true;" -- oops forgot the WHERE clause in bash history recall',
-    visualType: 'friday-deploy',
-    accentColor: '#10b981',
-    initialTributes: 1240,
+    geometry: 'tabula-rasa-grid',
+    initialRespects: 412,
   },
   {
-    id: 'doge-pet-feeder',
-    wingId: 'hardware-iot',
-    title: 'BarkChain: Proof-of-Kibble Dispenser',
-    subtitle: 'A pet feeder that only dispensed dry food when your canine verified a Solana transaction',
+    id: 'consensus-pendulum',
+    catalogNo: 'NO. 07',
+    roman: 'VII',
+    wingId: 'apparatus',
+    wingName: 'Physical Apparatus',
+    title: 'The Consensus Dispenser',
+    subtitle: 'Automated ration hopper gated by distributed ledger finality',
     year: '2022',
-    medium: '3D Printed PLA, Stepper Motor, Raspberry Pi & Phantom Wallet',
-    artist: 'DeFi Hobbyist & Very Hungry Golden Retriever',
-    status: 'Heroic Misfire',
-    causeOfDeath: 'During the 2022 crypto winter gas spike, feeding the dog cost $42 in network fees per biscuit.',
-    squandered: {
-      funds: '$14,200 in hardware revisions',
-      hours: '400 hours of smart contract testing',
-      dau: '1 very confused dog',
-      lifespan: 'Until the dog chewed through the Ethernet cable',
-      coffeeCups: '190 energy drinks',
+    reflection:
+      'A mechanical stepper motor wired to wait for thirty-two network confirmations before releasing dry grain. Retired when transaction fees exceeded the cost of the meal.',
+    specs: {
+      duration: '11 MONTHS',
+      expenditure: '$14,200',
+      outcome: 'UNPLUGGED',
     },
-    curatorCritique: 'The synthesis of biological hunger and decentralized ledger consensus is nothing short of visionary. To watch a canine stare blankly at a blinking LED waiting for 32 validator confirmations before receiving breakfast is modern art in its purest form.',
-    historicalPrecedent: 'Pavlov’s dog, had Pavlov insisted on quadratic funding and web3 governance.',
-    crimeSceneLabel: 'Smart Contract Error Log',
-    crimeSceneSnippet: 'TxReverted: Insufficient gas to dispense 30 grams of Purina Pro Plan.',
-    visualType: 'pet-blockchain',
-    accentColor: '#f59e0b',
-    initialTributes: 604,
+    geometry: 'metronome-vault',
+    initialRespects: 163,
   },
   {
-    id: 'neural-fork',
-    wingId: 'ai-wrappers',
-    title: 'The Sentiment-Aware Cutlery',
-    subtitle: 'Vibrating forks that analyzed your chew velocity with local fine-tuned LLMs',
+    id: 'acoustic-vessel',
+    catalogNo: 'NO. 08',
+    roman: 'VIII',
+    wingId: 'automata',
+    wingName: 'Automata & Inference',
+    title: 'Telemetry of the Table',
+    subtitle: 'Instrumented dining utensil with embedded inertial sensors',
     year: '2024',
-    medium: 'Stainless Steel, Accelerometers, Bluetooth LE, and PyTorch',
-    artist: 'Bio-Hacking Collective of Zurich',
-    status: 'Noble Catastrophe',
-    causeOfDeath: 'The fork was strictly hand-wash only; an investor’s butler put it in the dishwasher, causing it to short-circuit and spark violently during dessert.',
-    squandered: {
-      funds: '$650k Pre-Seed Grant',
-      hours: '14 months of dining room dataset labeling',
-      dau: '8 (all co-founders and their immediate cousins)',
-      lifespan: 'One dinner party',
-      coffeeCups: '310 matcha lattes',
+    reflection:
+      'Engineered to classify dining cadence through miniature accelerometers inside a steel handle. Did not survive its first encounter with warm soapy water.',
+    specs: {
+      duration: '14 MONTHS',
+      expenditure: '$650,000',
+      outcome: 'SHORT-CIRCUITED',
     },
-    curatorCritique: 'Why consume carbohydrates without real-time linguistic sentiment analysis of each bite? A courageous exploration into whether utensils ought to judge your life choices.',
-    historicalPrecedent: 'The French Court of Versailles introducing the 12-course etiquette protocol.',
-    crimeSceneLabel: 'Post-Dishwasher Diagnostic',
-    crimeSceneSnippet: 'ERROR: Water ingress detected in utensil motherboard. Fork is currently hallucinating roast chicken.',
-    visualType: 'neural-fork',
-    accentColor: '#06b6d4',
-    initialTributes: 489,
+    geometry: 'bismuth-lattice',
+    initialRespects: 127,
   },
 ];

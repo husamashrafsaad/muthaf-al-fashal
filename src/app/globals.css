@@ -2,93 +2,137 @@
 
 @layer base {
   :root {
-    --bg-obsidian: #08080a;
-    --bg-gallery: #0e0e12;
-    --gold-primary: #d4af37;
-    --gold-light: #f5e3a9;
-    --gold-dim: #8c7329;
-    --marble-dark: #16161d;
-    --velvet-red: #7f1d1d;
+    --paper: #F4F1EA;
+    --paper-deep: #EAE5DA;
+    --ink: #121210;
+    --ink-muted: #5C5A54;
+    --cinema: #080807;
+    --cinema-elevated: #11110F;
+    --brass: #C5A059;
+    --brass-dim: #7A6336;
+    --vermilion: #C83E2B;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--paper);
+    color: var(--ink);
   }
 
   body {
-    background-color: var(--bg-obsidian);
-    color: #e5e5e9;
-    font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-serif), Georgia, serif;
     overflow-x: hidden;
   }
 }
 
-/* Custom Gallery & Lighting Effects */
-.museum-spotlight {
-  background: radial-gradient(
-    circle at 50% 20%,
-    rgba(245, 227, 169, 0.18) 0%,
-    rgba(212, 175, 55, 0.08) 35%,
-    rgba(8, 8, 10, 0) 75%
-  );
+.font-serif-editorial {
+  font-family: var(--font-serif), Georgia, serif;
 }
 
-.pedestal-glow {
-  box-shadow: 0 0 50px -10px rgba(212, 175, 55, 0.25);
+.font-deco-display {
+  font-family: var(--font-deco), sans-serif;
 }
 
-.gold-plaque {
-  background: linear-gradient(135deg, #2a2416 0%, #171510 50%, #2f2817 100%);
-  border: 1px solid #786128;
-  box-shadow: 
-    inset 0 1px 1px rgba(245, 227, 169, 0.4),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.8),
-    0 10px 30px -10px rgba(0, 0, 0, 0.7);
+.font-mono-archival {
+  font-family: var(--font-mono), monospace;
 }
 
-.gold-border {
-  border-color: rgba(212, 175, 55, 0.35);
+/* Kinetic Art Deco SVG Keyframes */
+@keyframes decoRotateSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.gold-text-gradient {
-  background: linear-gradient(135deg, #fff5d6 0%, #d4af37 60%, #aa8524 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+@keyframes decoRotateReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
 }
 
-.silver-text-gradient {
-  background: linear-gradient(135deg, #ffffff 0%, #9ca3af 60%, #4b5563 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+@keyframes decoPendulum {
+  0%, 100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
 }
 
-.marble-surface {
-  background: radial-gradient(circle at 50% 100%, #1e1e27 0%, #0d0d12 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+@keyframes decoPulseScale {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
 }
 
-/* Velvet Rope Stanchion */
-.velvet-rope {
-  background: linear-gradient(90deg, #500707 0%, #991b1b 50%, #500707 100%);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6);
+@keyframes decoVerticalSlide {
+  0%, 100% {
+    transform: translateY(-8px);
+  }
+  50% {
+    transform: translateY(8px);
+  }
 }
 
-/* Animations */
-@keyframes floatGentle {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-8px) rotate(0.5deg); }
+@keyframes decoDashFlow {
+  to {
+    stroke-dashoffset: -120;
+  }
 }
 
-.animate-float {
-  animation: floatGentle 6s ease-in-out infinite;
+.animate-deco-spin {
+  animation: decoRotateSlow 64s linear infinite;
+  transform-origin: center;
 }
 
-@keyframes pedestalPulse {
-  0%, 100% { opacity: 0.8; }
-  50% { opacity: 1; }
+.animate-deco-spin-reverse {
+  animation: decoRotateReverse 48s linear infinite;
+  transform-origin: center;
 }
 
-.animate-pedestal {
-  animation: pedestalPulse 4s ease-in-out infinite;
+.animate-deco-pendulum {
+  animation: decoPendulum 9s ease-in-out infinite;
+  transform-origin: 50% 15%;
 }
 
-/* Subtle gallery dust particle simulation */
-.gallery-vignette {
-  box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.85);
+.animate-deco-pulse {
+  animation: decoPulseScale 7s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-deco-float {
+  animation: decoVerticalSlide 8s ease-in-out infinite;
+}
+
+.animate-deco-dash {
+  animation: decoDashFlow 14s linear infinite;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  background: #080807;
+}
+::-webkit-scrollbar-thumb {
+  background: #3A3832;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #C5A059;
 }
