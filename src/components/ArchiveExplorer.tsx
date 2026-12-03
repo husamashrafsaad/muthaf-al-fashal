@@ -15,7 +15,7 @@ import { SculptureEmblem } from "./SculptureEmblem";
 const ARCHIVE_WING_VIGNETTES: Record<string, VignetteKey> = {
   "art-literature": "draped-piano-atelier",
   "initiatives-projects": "courtyard-gathering-circle",
-  "personal-endeavors": "single-gallery-bench",
+  "personal-endeavors": "guestbook-lectern-visitors",
   articles: "reading-table-tea",
 };
 

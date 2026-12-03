@@ -13,8 +13,8 @@ import {
 } from "@/lib/constants";
 import type { MuseumExhibit } from "@/lib/seed-data";
 import { BaghdadiStarMark, WitnessStarGlyph } from "./BrandElements";
-import { CommunalBackdrop, type VignetteKey } from "./CommunalBackdrop";
-import { LivingVignette, MuseumScenePlate } from "./LivingMuseumScene";
+import { VIGNETTE_META, type VignetteKey } from "./CommunalBackdrop";
+import { MuseumScenePlate } from "./LivingMuseumScene";
 import { SculptureEmblem } from "./SculptureEmblem";
 import { SiteFooter, SiteHeader } from "./SiteShell";
 
@@ -58,7 +58,7 @@ const ARCHIVAL_PILLARS = [
 const WING_VIGNETTES: Record<string, VignetteKey> = {
   "art-literature": "draped-piano-atelier",
   "initiatives-projects": "courtyard-gathering-circle",
-  "personal-endeavors": "single-gallery-bench",
+  "personal-endeavors": "guestbook-lectern-visitors",
   articles: "reading-table-tea",
 };
 
@@ -257,10 +257,10 @@ export function GalleryStage({
                   <MuseumScenePlate
                     vignette="colonnade-plinth-visitors"
                     eager
-                    align="end"
-                    maxWidthClass="max-w-[390px]"
-                    imgClassName="max-h-[195px] sm:max-h-[215px] opacity-92"
-                    className="mt-6 mr-auto lg:mt-7 lg:mr-4"
+                    align="start"
+                    maxWidthClass="max-w-[440px]"
+                    imgClassName="max-h-[200px] sm:max-h-[225px]"
+                    className="mt-7 lg:mt-8"
                   />
                 </div>
               </div>
@@ -416,17 +416,7 @@ export function GalleryStage({
           aria-label="أجنحة المتحف الأربعة"
           className="relative overflow-hidden border-b border-[var(--rule-strong)] bg-[#F8FAFC]"
         >
-          <LivingVignette
-            vignette="amphitheater-listening-circle"
-            parallax={10}
-            className="bottom-2 right-4 hidden w-[260px] opacity-[0.84] md:block lg:right-12 lg:w-[330px]"
-          />
-          <LivingVignette
-            vignette="seating-circle-hearth"
-            parallax={-8}
-            className="bottom-4 left-4 hidden w-[200px] opacity-[0.72] md:block lg:left-14 lg:w-[255px]"
-          />
-          <div className="relative z-10 mx-auto max-w-[1440px] px-5 pt-12 pb-14 sm:px-8 sm:pt-16 sm:pb-24 lg:px-12 lg:pb-44">
+          <div className="relative z-10 mx-auto max-w-[1440px] px-5 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
             <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--rule-strong)] pb-6">
               <div>
                 <div className="flex items-center gap-3">
@@ -442,10 +432,10 @@ export function GalleryStage({
 
               <div className="flex flex-wrap items-end gap-6">
                 <MuseumScenePlate
-                  vignette="courtyard-gathering-circle"
-                  maxWidthClass="w-[210px] lg:w-[255px]"
-                  imgClassName="max-h-[155px] opacity-90"
-                  className="-mb-3 hidden md:flex"
+                  vignette="amphitheater-listening-circle"
+                  maxWidthClass="w-[230px] lg:w-[280px]"
+                  imgClassName="max-h-[145px] opacity-95"
+                  className="-mb-2 hidden md:flex"
                 />
                 <Link
                   href="/archive"
@@ -462,20 +452,16 @@ export function GalleryStage({
                 const wingCount = wingCounts[wing.id] ?? 0;
                 const wingAttemptCount =
                   wingCount > 0 ? formatWingAttemptCount(wingCount) : null;
-                const wingVignette = WING_VIGNETTES[wing.id] ?? "single-gallery-bench";
+                const wingVignette = WING_VIGNETTES[wing.id] ?? "courtyard-gathering-circle";
                 return (
                 <Link
                   key={wing.id}
                   href={`/archive?wing=${wing.id}`}
-                  className={`group relative flex flex-col justify-between overflow-hidden border border-[var(--rule)] bg-[#EDF0F4] p-6 transition duration-300 hover:bg-[#F8FAFC] sm:p-8 ${
+                  className={`group flex flex-col justify-between border border-[var(--rule)] bg-[#EDF0F4] p-6 transition duration-300 hover:bg-[#F8FAFC] sm:p-8 ${
                     wingSpans[idx] ?? "lg:col-span-6"
                   }`}
                 >
-                  <CommunalBackdrop
-                    vignette={wingVignette}
-                    className="-bottom-1 left-2 w-[140px] opacity-[0.14] transition-opacity duration-500 group-hover:opacity-[0.28] sm:w-[175px]"
-                  />
-                  <div className="relative z-10">
+                  <div>
                     <div className="flex items-center justify-between gap-3">
                       <span className="arabic-num inline-flex h-7 w-9 items-center justify-center bg-[#12294D] text-sm font-bold text-[#F8FAFC]">
                         {formatSequence(idx + 1)}
@@ -494,15 +480,30 @@ export function GalleryStage({
                       </div>
                     </div>
 
-                    <h3 className="font-display mt-5 text-2xl font-bold leading-snug text-[#0F141C] transition-colors group-hover:text-[#12294D] sm:text-[1.8rem]">
-                      {wing.name}
-                    </h3>
-                    <p className="mt-1.5 max-w-lg text-sm leading-[1.85] text-[#333D4D]">
-                      {wing.description}
-                    </p>
+                    <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-display text-2xl font-bold leading-snug text-[#0F141C] transition-colors group-hover:text-[#12294D] sm:text-[1.8rem]">
+                          {wing.name}
+                        </h3>
+                        <p className="mt-1.5 max-w-lg text-sm leading-[1.85] text-[#333D4D]">
+                          {wing.description}
+                        </p>
+                      </div>
+
+                      <div className="shrink-0 self-end sm:self-center">
+                        <img
+                          src={VIGNETTE_META[wingVignette].src}
+                          alt=""
+                          decoding="async"
+                          loading="lazy"
+                          draggable={false}
+                          className="h-auto max-h-[145px] w-[155px] object-contain opacity-95 transition-all duration-500 group-hover:scale-[1.03] group-hover:opacity-100 sm:w-[175px] lg:w-[205px]"
+                        />
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="relative z-10 mt-6 flex items-center justify-between border-t border-[var(--rule)] pt-3.5 text-xs font-semibold text-[#12294D]">
+                  <div className="mt-6 flex items-center justify-between border-t border-[var(--rule)] pt-3.5 text-xs font-semibold text-[#12294D]">
                     <span className="flex items-center gap-2.5">
                       <span>تصفح مقتنيات الجناح</span>
                       {wingAttemptCount && (
@@ -531,14 +532,6 @@ export function GalleryStage({
                 </Link>
                 );
               })}
-            </div>
-
-            <div className="mt-8 mr-auto max-w-[280px] opacity-90 md:hidden">
-              <MuseumScenePlate
-                vignette="amphitheater-listening-circle"
-                maxWidthClass="max-w-[280px]"
-                imgClassName="max-h-[165px]"
-              />
             </div>
           </div>
         </section>

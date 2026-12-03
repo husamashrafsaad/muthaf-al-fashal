@@ -1,5 +1,4 @@
 export type VignetteKey =
-  | "seating-circle-hearth"
   | "amphitheater-steps-table"
   | "open-cafe-grouping"
   | "courtyard-studio-bench"
@@ -70,12 +69,6 @@ export const VIGNETTE_META: Record<VignetteKey, VignetteMeta> = {
     titleAr: "بوابة الفناء اللازوردية",
     captionAr: "ممر حجري مضاء يرحب بالمساهمات الجديدة من مدن العراق",
     surface: "lapis",
-  },
-  "seating-circle-hearth": {
-    src: "/illustrations/seating-circle-hearth.webp",
-    plateAr: "لوحة ٠٩",
-    titleAr: "مجلس اللقاء الدائري",
-    captionAr: "مقاعد حجرية متقابلة تحيط بمركز القاعة",
   },
   "amphitheater-steps-table": {
     src: "/illustrations/amphitheater-steps-table.webp",
