@@ -1,61 +1,292 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: var(--font-plex-arabic), "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-serif: var(--font-amiri), "Amiri", Georgia, serif;
+}
+
+:root {
+  --bg-canvas: #EDF0F4;
+  --bg-paper: #F8FAFC;
+  --bg-tint: #E1E6EE;
+  --bg-ink: #0F141C;
+  --bg-lapis: #12294D;
+  --accent-lapis: #12294D;
+  --accent-lapis-bright: #1F4785;
+  --accent-lapis-tint: #D9E4F5;
+  --ink: #0F141C;
+  --ink-secondary: #333D4D;
+  --ink-muted: #5D687A;
+  --rule: rgba(15, 20, 28, 0.13);
+  --rule-strong: rgba(15, 20, 28, 0.24);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @layer base {
-  * {
-    box-sizing: border-box;
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    direction: rtl;
+    letter-spacing: 0;
+    overflow-x: clip;
   }
 
-  html,
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
-    width: 100%;
-    height: 100%;
-    background-color: #000000;
-    color: #ffffff;
-    font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
-    overflow: hidden;
+    min-height: 100svh;
+    background-color: var(--bg-canvas);
+    color: var(--ink);
+    overflow-x: clip;
+    letter-spacing: 0;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+    color: inherit;
+  }
+
+  select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none;
+  }
+
+  select::-ms-expand {
+    display: none;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 1.5px solid var(--accent-lapis);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: rgba(18, 41, 77, 0.16);
+    color: var(--ink);
   }
 }
 
 .font-display {
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--font-serif);
+  font-style: normal;
+  letter-spacing: 0;
 }
 
-.font-serif-editorial {
-  font-family: var(--font-serif), Georgia, serif;
+.paper-grain {
+  position: fixed;
+  inset: -40%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.02;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+  background-size: 160px;
 }
 
-.font-sans-clean {
-  font-family: var(--font-sans), sans-serif;
-}
-
-.font-mono-code {
-  font-family: var(--font-mono), monospace;
-}
-
-/* Deep Chiaroscuro Dark Gradient Shades for Full-Screen Takeover */
-.takeover-shade-vignette {
-  background: 
-    radial-gradient(circle at 30% 50%, rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, 0.72) 48%, #000000 76%),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.1) 28%, rgba(0, 0, 0, 0.78) 54%, #000000 75%, #000000 100%),
-    linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0) 80%, #000000 100%);
-}
-
-.takeover-mobile-shade {
+/* Crisp north-light architectural skylight wash over cool limestone */
+.gallery-daylight {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background:
-    radial-gradient(circle at 50% 28%, rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0.85) 55%, #000000 85%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.2) 25%, rgba(0, 0, 0, 0.92) 52%, #000000 100%);
+    radial-gradient(
+      ellipse 78% 48% at 28% 0%,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(248, 250, 252, 0.28) 48%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 132% 112% at 50% 42%,
+      transparent 60%,
+      rgba(198, 207, 220, 0.24) 100%
+    );
 }
 
-/* Custom subtle scrollbars inside full-screen takeover content pane */
-.custom-scroll::-webkit-scrollbar {
-  width: 4px;
+/* Clean flat dressed limestone elevation plane */
+.stone-slab {
+  background-color: var(--bg-paper);
+  border: 1px solid var(--rule);
 }
-.custom-scroll::-webkit-scrollbar-track {
-  background: transparent;
+
+/* Flat recessed limestone niche */
+.stone-niche {
+  background-color: rgba(225, 230, 238, 0.55);
+  border: 1px solid var(--rule);
 }
-.custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
+
+/* Solid monolithic Mesopotamian Deep Lapis courtyard wall (zero gradient washes) */
+.lapis-courtyard-wall {
+  background-color: var(--bg-lapis);
 }
-.custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.5);
+
+.gallery-shell {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  min-height: 100svh;
+  overflow-x: hidden;
+  isolation: isolate;
+}
+
+.arabic-num {
+  font-family: var(--font-serif);
+  font-size: 1.16em;
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.museum-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--accent-lapis);
+  box-shadow: 0 0 10px rgba(18, 41, 77, 0.35);
+}
+
+/* Cool subtle skylight backing calibrated for pale stone canvas */
+.artifact-halo {
+  position: absolute;
+  inset: 6% 8%;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(217, 228, 245, 0.22) 48%,
+    transparent 76%
+  );
+}
+
+.sculpture-stage-mask {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 3%,
+    #000 96%,
+    transparent 100%
+  );
+}
+
+.art-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 58px;
+  height: 58px;
+  margin: 0;
+  border-radius: 9999px;
+  border: 1px solid rgba(248, 250, 252, 0.35);
+  background: rgba(18, 41, 77, 0.92);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #F8FAFC;
+  box-shadow: 0 12px 26px -10px rgba(15, 20, 28, 0.45);
+  opacity: 0;
+  transform: translate3d(-120px, -120px, 0) scale(0.8);
+  transition: opacity 0.18s var(--ease);
+}
+
+.art-cursor.visible {
+  opacity: 1;
+}
+
+.art-cursor.dragging {
+  opacity: 0 !important;
+}
+
+.side-motto {
+  writing-mode: vertical-rl;
+}
+
+@keyframes artifact-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 6px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes caption-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-artifact-arrive {
+  animation: artifact-arrive 1.1s var(--ease) both;
+}
+
+.animate-caption-arrive {
+  animation: caption-arrive 0.8s var(--ease) both;
+}
+
+@keyframes daylight-breathe {
+  0%,
+  100% {
+    opacity: 0.94;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+.living-vignette-float {
+  will-change: transform, opacity;
+  animation: daylight-breathe 14s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-artifact-arrive,
+  .animate-caption-arrive,
+  .living-vignette-float {
+    animation: none;
+    transform: none;
+  }
 }

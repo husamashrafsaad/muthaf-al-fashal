@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# متحف الفشل — أرشيف المحاولات غير المكتملة
 
-## Getting Started
+منصة عربية كاملة (`RTL`) ذات طابع نهاري مضيء، مخصّصة لتوثيق المبادرات الاجتماعية والمشاريع المحلية ومسودات الروايات والمقالات والمساعي الشخصية التي لم تكتمل في مدن العراق.
 
-First, run the development server:
+## المزايا الرئيسية
+- **تصميم عربي نهاري دافئ** مستوحى من الحجر الجيري والورق الأرشيفي مع خطوط **Amiri** و **IBM Plex Sans Arabic** وأرقام عربية مشرقية (`٠٠١`، `٢٠٢٦`).
+- **مجسمات ثقافية ثلاثية الأبعاد (Three.js)** بثمانية أشكال نحتية نهارية مخصصة للأجنحة الأربعة:
+  1. **الفن والأدب** (`المخطوطة المفتوحة`، `الإطار الفارغ`)
+  2. **المبادرات والمشاريع** (`القوس غير المكتمل`، `حلقة اللقاء`)
+  3. **المساعي الشخصية** (`الساعة الرملية والأحجار`، `الإناء غير المكتمل`)
+  4. **المقالات** (`ملف المقالة والريشة`، `الكرّاس المطوي`)
+- **معروض افتتاحي وحيد (`٠٠١`)**: «متحف الفشل نفسه» في القاعة الرئيسية، مع دعوة مفتوحة للزوار لإضافة المعروضات التالية.
+- **حكاية من ثلاثة أجزاء**: `١. الرؤية` · `٢. التحديات` · `٣. الأثر الباقي` + مقتطف من المسودة (اختياري) + صورة للأثر عبر Vercel Blob.
+- **زر «تواصل»**: إظهار رابط التواصل المضاف من صاحب العمل مع خيارَي **نسخ** و**فتح**.
+- **تفاعلات الزوار**: زر «تحية للمحاولة» مع عداد محفوظ في قاعدة البيانات، و«دفتر الزوار» الخاضع لمراجعة أمين المتحف.
+- **لوحة أمين المتحف (`/admin`)**: لاعتماد المساهمات الجديدة، ترقيمها التسلسلي تلقائياً، إبرازها في القاعة الرئيسية، تعديلها، وإدارة دفتر الزوار.
+
+---
+
+## النشر على Vercel + Neon + Vercel Blob
+
+### ١. إنشاء قاعدة بيانات Neon Postgres و Vercel Blob
+1. ارفع المشروع إلى مستودع GitHub وقم بربطه بمشروع جديد على **Vercel**.
+2. من **Vercel Marketplace** أضف **Neon Postgres** (أو أنشئ قاعدة بيانات على Neon وأضف `DATABASE_URL` في متغيرات البيئة).
+3. من **Storage** في Vercel أضف **Vercel Blob** (يضيف `BLOB_READ_WRITE_TOKEN` تلقائياً لرفع صور الأثر في نموذج المساهمة).
+
+### ٢. متغيرات البيئة المطلوبة (Environment Variables)
+راجع ملف `.env.example`:
+- `DATABASE_URL`: رابط اتصال Neon PostgreSQL.
+- `BLOB_READ_WRITE_TOKEN`: رمز Vercel Blob لرفع الصور.
+- `ADMIN_PASSWORD`: كلمة مرور لوحة أمين المتحف (`/admin`).
+- `SESSION_SECRET`: نص عشوائي طويل لتوقيع جلسة الإدارة.
+- `NEXT_PUBLIC_SITE_URL`: رابط الموقع المنشور (مثلاً `https://muthaf.vercel.app`).
+- `NEXT_PUBLIC_MUSEUM_CONTACT_URL`: رابط التواصل الافتراضي للمتحف (يمكن تغييره أيضاً من `/admin`).
+
+### ٣. تهيئة الجداول وبذر المعروض الافتتاحي (`٠٠١`)
+بعد ضبط `DATABASE_URL` في `.env.local` (أو سحبه عبر `vercel env pull .env.local`):
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run db:push
+npm run db:seed
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## التطوير المحلي (اختياري)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm install
+npm run typecheck
+npm run build
+npm run dev
+```

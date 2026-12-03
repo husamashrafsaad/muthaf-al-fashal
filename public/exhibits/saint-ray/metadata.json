@@ -1,0 +1,51 @@
+{
+  "width": 816,
+  "height": 1424,
+  "aspectRatio": 0.573034,
+  "paddingPx": 24,
+  "sourceWidth": 768,
+  "sourceHeight": 1376,
+  "uvOrigin": "top-left",
+  "silhouetteBounds": {
+    "minX": 42,
+    "maxX": 773,
+    "minY": 45,
+    "maxY": 1387
+  },
+  "silhouetteBoundsUV": {
+    "minX": 0.051471,
+    "maxX": 0.947304,
+    "minY": 0.031601,
+    "maxY": 0.974017
+  },
+  "headCenterUV": {
+    "x": 0.487093,
+    "y": 0.261433
+  },
+  "haloCenterUV": {
+    "x": 0.499387,
+    "y": 0.266152
+  },
+  "haloRadiusUV": {
+    "x": 0.171569,
+    "y": 0.098315
+  },
+  "innerArchUV": {
+    "topY": 0.055478,
+    "bottomY": 0.948736,
+    "leftX": 0.091912,
+    "rightX": 0.906863
+  },
+  "outerArchUV": {
+    "topY": 0.031601,
+    "bottomY": 0.974017,
+    "leftX": 0.051471,
+    "rightX": 0.947304
+  },
+  "figureBoundsUV": {
+    "minX": 0.294118,
+    "maxX": 0.708333,
+    "minY": 0.196629,
+    "maxY": 0.917135
+  }
+}
