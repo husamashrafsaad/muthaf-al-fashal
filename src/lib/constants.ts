@@ -39,28 +39,32 @@ export const WINGS: WingInfo[] = [
     id: "art-literature",
     name: "الفن والأدب",
     shortLabel: "الفن والأدب",
-    description: "مسودات روايات، شعر، وتجارب فنية وثقافية تستحق التخليد",
+    description:
+      "القصيدة التي لم تكتب, الرواية التي لم تكتمل, واللوحة التي جفت ألوانها- هنا نخلد رؤية الفنان",
     defaultSculpture: "open-manuscript",
   },
   {
     id: "initiatives-projects",
     name: "المبادرات والمشاريع",
     shortLabel: "المبادرات والمشاريع",
-    description: "مبادرات غير ربحية، مجموعات مجتمعية، ومشاريع محلية نخلد أثرها",
+    description:
+      "مبادرات مجتمعية, مشاريع طموحة, وأفكار سابقة لأوانها- هنا نكرم الطموح",
     defaultSculpture: "arch-plinth",
   },
   {
     id: "personal-endeavors",
     name: "المساعي الشخصية",
     shortLabel: "المساعي الشخصية",
-    description: "محاولات فردية، عادات، دراسات، وتجارب",
+    description:
+      "تجربة التغيير الشخصي, العادة التي لم تلتزم بها, او لم تتركها, النمط الذي عالجته بالتحليل النفسي لاحقا- هنا نكرم الوعي الذاتي",
     defaultSculpture: "compass-hourglass",
   },
   {
     id: "articles",
-    name: "المقالات",
-    shortLabel: "المقالات",
-    description: "مقالات وأبحاث وأوراق لم تصل إلى النشر",
+    name: "الأبحاث والمقالات",
+    shortLabel: "الأبحاث والمقالات",
+    description:
+      "ان تجرأت على السؤال, فانك ستجد شيئا يتحدى الخوف, للابحاث والمقالات والأطاريح التي لم تنشر- هنا نكرم الجرأة والفضول",
     defaultSculpture: "folio-nib",
   },
 ];

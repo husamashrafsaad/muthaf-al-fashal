@@ -203,7 +203,7 @@ export function GalleryStage({
                       className="shrink-0"
                     />
                     <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#12294D]">
-                      <span>بغداد</span>
+                      <span>العراق</span>
                       <span className="h-3 w-px bg-[#12294D]/35" aria-hidden="true" />
                       <span className="arabic-num">٢٠٢٦</span>
                     </span>
@@ -221,13 +221,13 @@ export function GalleryStage({
                   </h1>
 
                   <p className="font-display mt-3 text-xl font-normal leading-snug text-[#12294D] sm:mt-4 sm:text-3xl">
-                    أرشيف المحاولات والتجارب التي تستحق التخليد
+                    أرشيف للمحاولات, التجارب, والدروس
                   </p>
 
                   <p className="mt-4 max-w-xl border-r-[3px] border-[#12294D] pr-4 text-sm leading-[1.85] text-[#333D4D] sm:mt-6 sm:text-[15.5px] sm:leading-[1.95]">
-                    ملاذ معماري للمبادرات المدنية ومجموعات القراءة ومسودات الروايات
-                    والمقالات والتجارب التي بدأت بشغف صادق وتستحق أن تخلد في النور،
-                    شاهدا على الجرأة وعلى ما يبقى من أثر.
+                    ملاذ لكل الأحلام التي لم تحقق ما طمحت اليه, هنا نحتفي بجرأة المحاولة, ونخلد الدروس المكتسبة
+                    <br />
+                    هنا متحف الفشل, شاهد على كل حلم للنجاح, وكل تجربة لم تحظ بالتكريم
                   </p>
 
                   <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
@@ -249,7 +249,7 @@ export function GalleryStage({
                       className="inline-flex items-center justify-center gap-2 bg-[#F8FAFC] px-5 py-3.5 text-xs font-semibold text-[#0F141C] ring-1 ring-[var(--rule-strong)] transition hover:bg-[#0F141C] hover:text-[#F8FAFC]"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      <span>أضف محاولتك للأرشيف</span>
+                      <span>شاركنا تجربتك</span>
                     </Link>
                   </div>
 
@@ -505,7 +505,7 @@ export function GalleryStage({
 
                   <div className="mt-6 flex items-center justify-between border-t border-[var(--rule)] pt-3.5 text-xs font-semibold text-[#12294D]">
                     <span className="flex items-center gap-2.5">
-                      <span>تصفح مقتنيات الجناح</span>
+                      <span>الدخول الى صالة العرض</span>
                       {wingAttemptCount && (
                         <>
                           <span
