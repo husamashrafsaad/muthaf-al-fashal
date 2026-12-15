@@ -202,7 +202,7 @@ export const IS_SUBMIT_FORM_CONFIGURED = Boolean(
 
 export const DEFAULT_SUBMIT_FORM_URL =
   process.env.NEXT_PUBLIC_SUBMIT_FORM_URL?.trim() ||
-  "https://docs.google.com/forms/d/e/REPLACE_WITH_YOUR_FORM_ID/viewform";
+  "https://forms.gle/7so8URtBmnk7SmFt8";
 
 export const CHAPTER_LABELS = ["الرؤية", "التحديات", "الأثر الباقي"] as const;
 
