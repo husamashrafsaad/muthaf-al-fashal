@@ -179,44 +179,73 @@ export async function runAiCuratorEdit(
   let usedModel: string;
 
   if (geminiApiKey) {
-    const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
-    usedModel = geminiModel;
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: CURATOR_SYSTEM_PROMPT }],
-          },
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: userPrompt }],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.35,
-            responseMimeType: "application/json",
-          },
-        }),
-      },
+    const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+    const candidateModels = Array.from(
+      new Set([
+        primaryModel,
+        "gemini-3.5-flash",
+        "gemini-3.1-flash-lite-preview",
+        "gemini-2.5-flash-lite",
+      ]),
     );
 
-    if (!response.ok) {
-      const errText = await response.text().catch(() => "");
-      throw new Error(
-        `تعذر الاتصال بمحرر Gemini (${response.status}): ${errText.slice(0, 220)}`,
-      );
+    const requestBody = JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: CURATOR_SYSTEM_PROMPT }],
+      },
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: userPrompt }],
+        },
+      ],
+      generationConfig: {
+        temperature: 0.35,
+        responseMimeType: "application/json",
+      },
+    });
+
+    let lastError = "";
+    usedModel = primaryModel;
+
+    for (const candidate of candidateModels) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: requestBody,
+          },
+        );
+
+        if (response.ok) {
+          const data = (await response.json()) as {
+            candidates?: Array<{
+              content?: { parts?: Array<{ text?: string }> };
+            }>;
+          };
+          rawContent = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          usedModel = candidate;
+          break;
+        }
+
+        const errText = await response.text().catch(() => "");
+        lastError = `تعذر الاتصال بمحرر Gemini (${response.status}): ${errText.slice(0, 220)}`;
+
+        // Retry once on transient 503/429 before falling back to next model
+        if ((response.status === 503 || response.status === 429) && attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          continue;
+        }
+        break;
+      }
+      if (rawContent) break;
     }
 
-    const data = (await response.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-    rawContent = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!rawContent) {
+      throw new Error(lastError || "تعذر الاتصال بمحرر Gemini.");
+    }
   } else {
     const authToken =
       process.env.AI_GATEWAY_API_KEY?.trim() ||
