@@ -39,6 +39,26 @@ export async function POST(
       return NextResponse.json({ error: "المعروض غير موجود." }, { status: 404 });
     }
 
+    let body: {
+      notes?: string;
+      currentDraft?: {
+        title?: string;
+        vision?: string;
+        challenges?: string;
+        lastingImpact?: string;
+        epitaph?: string;
+        excerpt?: string | null;
+      };
+    } = {};
+    try {
+      const text = await request.text();
+      if (text.trim()) {
+        body = JSON.parse(text) as typeof body;
+      }
+    } catch {
+      body = {};
+    }
+
     const aiEdit = await runAiCuratorEdit(
       exhibitId,
       {
@@ -49,7 +69,11 @@ export async function POST(
         epitaph: exhibit.epitaph,
         excerpt: exhibit.excerpt,
       },
-      request.headers.get("x-vercel-oidc-token"),
+      {
+        oidcTokenHeader: request.headers.get("x-vercel-oidc-token"),
+        curatorNotes: typeof body.notes === "string" ? body.notes.slice(0, 1500) : null,
+        currentDraft: body.currentDraft ?? null,
+      },
     );
 
     return NextResponse.json({ ok: true, aiEdit });

@@ -137,7 +137,9 @@ export async function POST(request: Request) {
                 "كل محاولةٍ صادقة تترك أثراً ولو لم تكتمل.",
               excerpt: data.excerpt?.trim() || null,
             },
-            oidcToken,
+            {
+              oidcTokenHeader: oidcToken,
+            },
           );
         } catch (err) {
           console.error("Background AI curator draft failed:", err);

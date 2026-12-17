@@ -76,6 +76,7 @@ export function AdminDashboard({
   const [aiLoading, setAiLoading] = useState(false);
   const [aiSaving, setAiSaving] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [aiCuratorNotes, setAiCuratorNotes] = useState("");
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -107,12 +108,22 @@ export function AdminDashboard({
     setEditing(exhibit);
   };
 
-  const generateAiEdit = async (exhibit: MuseumExhibit) => {
+  const generateAiEdit = async (
+    exhibit: MuseumExhibit,
+    notes?: string,
+    draft?: AiDraftForm | null,
+  ) => {
     setAiLoading(true);
     setAiError(null);
     try {
+      const trimmedNotes = notes?.trim() || "";
       const res = await fetch(`/api/admin/exhibits/${exhibit.id}/ai-edit`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          notes: trimmedNotes || undefined,
+          currentDraft: trimmedNotes && draft ? draft : undefined,
+        }),
       });
       const json = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -151,6 +162,7 @@ export function AdminDashboard({
   const openAiReview = (exhibit: MuseumExhibit) => {
     setAiReviewExhibit(exhibit);
     setAiError(null);
+    setAiCuratorNotes("");
     const existing = data?.aiEdits?.[exhibit.id] ?? null;
     if (existing) {
       setAiRecord(existing);
@@ -824,6 +836,44 @@ export function AdminDashboard({
                 {aiError}
               </p>
             )}
+
+            {/* Curator Instructions to AI Agent */}
+            <div className="mt-4 rounded-[2px] border border-[#12294D]/35 bg-[#EDF0F4]/60 p-4">
+              <label className="block text-xs font-semibold text-[#12294D]">
+                توجيهات أو ملاحظات للمحرر الذكي (اختياري)
+              </label>
+              <p className="mt-0.5 text-[11px] text-[#5D687A]">
+                اطلب منه التوسع في فقرة معينة، أو الحفاظ على تعبير معين، أو تغيير العنوان أو النبرة.
+              </p>
+              <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-stretch">
+                <textarea
+                  rows={2}
+                  value={aiCuratorNotes}
+                  onChange={(e) => setAiCuratorNotes(e.target.value)}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !aiLoading && aiCuratorNotes.trim()) {
+                      e.preventDefault();
+                      void generateAiEdit(aiReviewExhibit, aiCuratorNotes, aiDraft);
+                    }
+                  }}
+                  placeholder="مثال: فصّل أكثر في قسم الأثر الباقي، وحافظ على العبارة الإنجليزية كما هي..."
+                  className="flex-1 resize-none rounded-[2px] border border-[var(--rule-strong)] bg-[var(--bg-paper)] px-3 py-2 text-xs leading-relaxed text-[#0F141C]"
+                />
+                <button
+                  type="button"
+                  disabled={aiLoading || !aiCuratorNotes.trim()}
+                  onClick={() => void generateAiEdit(aiReviewExhibit, aiCuratorNotes, aiDraft)}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[2px] border border-[#12294D] bg-[#12294D] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:bg-[#1F4785] disabled:opacity-50"
+                >
+                  {aiLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5 text-[#D9E4F5]" />
+                  )}
+                  <span>{aiLoading ? "جاري التعديل..." : "تطبيق الملاحظات"}</span>
+                </button>
+              </div>
+            </div>
 
             {aiLoading && !aiRecord ? (
               <div className="my-12 flex flex-col items-center justify-center gap-3 text-sm text-[#12294D]">

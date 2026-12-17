@@ -114,12 +114,20 @@ export async function getExhibitAiEdit(exhibitId: number): Promise<ExhibitAiEdit
 export async function runAiCuratorEdit(
   exhibitId: number,
   currentText: OriginalExhibitText,
-  oidcTokenHeader?: string | null,
+  options?: {
+    oidcTokenHeader?: string | null;
+    curatorNotes?: string | null;
+    currentDraft?: Partial<OriginalExhibitText> | null;
+  },
 ): Promise<ExhibitAiEditRecord> {
   if (!isDatabaseConfigured()) {
     throw new Error("قاعدة البيانات غير مهيأة.");
   }
   await ensureDatabaseSchema();
+
+  const oidcTokenHeader = options?.oidcTokenHeader ?? null;
+  const curatorNotes = options?.curatorNotes?.trim() || "";
+  const currentDraft = options?.currentDraft ?? null;
 
   // Always preserve the very first original submission text
   const existing = await getExhibitAiEdit(exhibitId);
@@ -148,7 +156,24 @@ export async function runAiCuratorEdit(
   );
 
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
-  const userPrompt = `الرجاء تحرير هذه المساهمة لمتحف الفشل مع الحفاظ التام على أمانتها وجوهرها:\n\n${userPayload}`;
+  const draftSection = currentDraft
+    ? `\n\nالمسودة الحالية قيد المراجعة:\n${JSON.stringify(
+        {
+          title: currentDraft.title ?? original.title,
+          vision: currentDraft.vision ?? original.vision,
+          challenges: currentDraft.challenges ?? original.challenges,
+          lastingImpact: currentDraft.lastingImpact ?? original.lastingImpact,
+          epitaph: currentDraft.epitaph ?? original.epitaph,
+          excerpt: currentDraft.excerpt ?? original.excerpt ?? null,
+        },
+        null,
+        2,
+      )}`
+    : "";
+  const notesSection = curatorNotes
+    ? `\n\nتوجيهات وملاحظات أمين المتحف للتعديل (نفذها بدقة مع الالتزام التام بصدق النص الأصلي):\n${curatorNotes}`
+    : "";
+  const userPrompt = `الرجاء تحرير هذه المساهمة لمتحف الفشل مع الحفاظ التام على أمانتها وجوهرها.\n\nالنص الأصلي من المساهم:\n${userPayload}${draftSection}${notesSection}`;
 
   let rawContent: string | undefined;
   let usedModel: string;
