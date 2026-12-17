@@ -154,7 +154,7 @@ export async function runAiCuratorEdit(
   let usedModel: string;
 
   if (geminiApiKey) {
-    const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+    const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
     usedModel = geminiModel;
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
