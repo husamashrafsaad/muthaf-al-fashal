@@ -134,19 +134,6 @@ export async function runAiCuratorEdit(
       }
     : currentText;
 
-  const authToken =
-    process.env.AI_GATEWAY_API_KEY?.trim() ||
-    oidcTokenHeader?.trim() ||
-    process.env.VERCEL_OIDC_TOKEN?.trim();
-
-  if (!authToken) {
-    throw new Error(
-      "لم يتم العثور على مفتاح بوابة الذكاء الاصطناعي (AI_GATEWAY_API_KEY أو VERCEL_OIDC_TOKEN).",
-    );
-  }
-
-  const model = process.env.AI_GATEWAY_MODEL?.trim() || DEFAULT_AI_GATEWAY_MODEL;
-
   const userPayload = JSON.stringify(
     {
       title: original.title,
@@ -160,35 +147,95 @@ export async function runAiCuratorEdit(
     2,
   );
 
-  const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${authToken}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.35,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: CURATOR_SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `الرجاء تحرير هذه المساهمة لمتحف الفشل مع الحفاظ التام على أمانتها وجوهرها:\n\n${userPayload}`,
-        },
-      ],
-    }),
-  });
+  const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+  const userPrompt = `الرجاء تحرير هذه المساهمة لمتحف الفشل مع الحفاظ التام على أمانتها وجوهرها:\n\n${userPayload}`;
 
-  if (!response.ok) {
-    const errText = await response.text().catch(() => "");
-    throw new Error(`تعذر الاتصال بمحرر الذكاء الاصطناعي (${response.status}): ${errText.slice(0, 200)}`);
+  let rawContent: string | undefined;
+  let usedModel: string;
+
+  if (geminiApiKey) {
+    const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+    usedModel = geminiModel;
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: CURATOR_SYSTEM_PROMPT }],
+          },
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: userPrompt }],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.35,
+            responseMimeType: "application/json",
+          },
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => "");
+      throw new Error(
+        `تعذر الاتصال بمحرر Gemini (${response.status}): ${errText.slice(0, 220)}`,
+      );
+    }
+
+    const data = (await response.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+    };
+    rawContent = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  } else {
+    const authToken =
+      process.env.AI_GATEWAY_API_KEY?.trim() ||
+      oidcTokenHeader?.trim() ||
+      process.env.VERCEL_OIDC_TOKEN?.trim();
+
+    if (!authToken) {
+      throw new Error(
+        "لم يتم العثور على مفتاح الذكاء الاصطناعي (GEMINI_API_KEY أو AI_GATEWAY_API_KEY).",
+      );
+    }
+
+    usedModel = process.env.AI_GATEWAY_MODEL?.trim() || DEFAULT_AI_GATEWAY_MODEL;
+
+    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({
+        model: usedModel,
+        temperature: 0.35,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: CURATOR_SYSTEM_PROMPT },
+          { role: "user", content: userPrompt },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => "");
+      throw new Error(
+        `تعذر الاتصال بمحرر الذكاء الاصطناعي (${response.status}): ${errText.slice(0, 200)}`,
+      );
+    }
+
+    const completion = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string | null } }>;
+    };
+    rawContent = completion.choices?.[0]?.message?.content?.trim();
   }
 
-  const completion = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string | null } }>;
-  };
-  const rawContent = completion.choices?.[0]?.message?.content?.trim();
   if (!rawContent) {
     throw new Error("أعاد محرر الذكاء الاصطناعي استجابة فارغة.");
   }
@@ -249,7 +296,7 @@ export async function runAiCuratorEdit(
       ${aiEpitaph},
       ${aiExcerpt},
       ${aiNotes},
-      ${model},
+      ${usedModel},
       now()
     )
     ON CONFLICT ("exhibit_id") DO UPDATE SET
