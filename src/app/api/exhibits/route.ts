@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/db";
+import { ensureDatabaseSchema, getDb } from "@/db";
 import { exhibits } from "@/db/schema";
 import { getApprovedExhibits } from "@/db/queries";
 import { createSlug } from "@/lib/arabic";
@@ -87,6 +87,7 @@ export async function POST(request: Request) {
   const slug = createSlug(data.title);
 
   try {
+    await ensureDatabaseSchema();
     const inserted = await db
       .insert(exhibits)
       .values({

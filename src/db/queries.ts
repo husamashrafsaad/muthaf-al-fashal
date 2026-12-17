@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
-import { getDb, isDatabaseConfigured } from "./index";
+import { ensureDatabaseSchema, getDb, isDatabaseConfigured } from "./index";
 import { exhibits, guestbookNotes, museumSettings } from "./schema";
 import {
   DEFAULT_MUSEUM_CONTACT_URL,
@@ -518,6 +518,8 @@ export async function getAdminDashboardData() {
     };
   }
 
+  await ensureDatabaseSchema();
+
   const [exhibitRows, noteRows, museumContactLink] = await Promise.all([
     db.select().from(exhibits).orderBy(desc(exhibits.createdAt)),
     db
@@ -562,5 +564,5 @@ export async function assignNextAccessionIfApproved(exhibitId: number): Promise<
     .select({ maxAcc: sql<number>`coalesce(max(${exhibits.accessionNumber}), 0)::int` })
     .from(exhibits);
 
-  return (maxRes[0]?.maxAcc ?? 0) + 1;
+  return Math.max(maxRes[0]?.maxAcc ?? 0, SEED_EXHIBITS.length) + 1;
 }
