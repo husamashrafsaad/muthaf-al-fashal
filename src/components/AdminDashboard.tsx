@@ -10,11 +10,14 @@ import {
   ExternalLink,
   Loader2,
   LogOut,
+  RotateCcw,
+  Sparkles,
   Star,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
+import type { ExhibitAiEditRecord } from "@/lib/ai-curator";
 import { formatAccession, formatArabicDate, toArabicDigits } from "@/lib/arabic";
 import {
   getSculptureInfo,
@@ -34,8 +37,18 @@ type AdminNote = GuestbookEntry & {
 interface OverviewPayload {
   dbConfigured: boolean;
   exhibits: MuseumExhibit[];
+  aiEdits?: Record<number, ExhibitAiEditRecord>;
   guestbookNotes: AdminNote[];
   museumContactLink: string;
+}
+
+interface AiDraftForm {
+  title: string;
+  vision: string;
+  challenges: string;
+  lastingImpact: string;
+  epitaph: string;
+  excerpt: string;
 }
 
 export function AdminDashboard({
@@ -57,6 +70,12 @@ export function AdminDashboard({
   const [modelUploadError, setModelUploadError] = useState<string | null>(null);
   const [museumContact, setMuseumContact] = useState("");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [aiReviewExhibit, setAiReviewExhibit] = useState<MuseumExhibit | null>(null);
+  const [aiRecord, setAiRecord] = useState<ExhibitAiEditRecord | null>(null);
+  const [aiDraft, setAiDraft] = useState<AiDraftForm | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiSaving, setAiSaving] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -86,6 +105,115 @@ export function AdminDashboard({
     setEditError(null);
     setModelUploadError(null);
     setEditing(exhibit);
+  };
+
+  const generateAiEdit = async (exhibit: MuseumExhibit) => {
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const res = await fetch(`/api/admin/exhibits/${exhibit.id}/ai-edit`, {
+        method: "POST",
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        aiEdit?: ExhibitAiEditRecord;
+        error?: string;
+      };
+      if (!res.ok || !json.aiEdit) {
+        setAiError(json.error || "تعذر توليد التحرير بالذكاء الاصطناعي.");
+        return;
+      }
+      const rec = json.aiEdit;
+      setAiRecord(rec);
+      setAiDraft({
+        title: rec.aiTitle || rec.originalTitle,
+        vision: rec.aiVision || rec.originalVision,
+        challenges: rec.aiChallenges || rec.originalChallenges,
+        lastingImpact: rec.aiLastingImpact || rec.originalLastingImpact,
+        epitaph: rec.aiEpitaph || rec.originalEpitaph,
+        excerpt: rec.aiExcerpt ?? rec.originalExcerpt ?? "",
+      });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              aiEdits: { ...(prev.aiEdits ?? {}), [exhibit.id]: rec },
+            }
+          : prev,
+      );
+    } catch {
+      setAiError("حدث خطأ أثناء الاتصال بمحرر الذكاء الاصطناعي.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const openAiReview = (exhibit: MuseumExhibit) => {
+    setAiReviewExhibit(exhibit);
+    setAiError(null);
+    const existing = data?.aiEdits?.[exhibit.id] ?? null;
+    if (existing) {
+      setAiRecord(existing);
+      setAiDraft({
+        title: existing.aiTitle || existing.originalTitle,
+        vision: existing.aiVision || existing.originalVision,
+        challenges: existing.aiChallenges || existing.originalChallenges,
+        lastingImpact: existing.aiLastingImpact || existing.originalLastingImpact,
+        epitaph: existing.aiEpitaph || existing.originalEpitaph,
+        excerpt: existing.aiExcerpt ?? existing.originalExcerpt ?? "",
+      });
+    } else {
+      setAiRecord(null);
+      setAiDraft({
+        title: exhibit.title,
+        vision: exhibit.vision,
+        challenges: exhibit.challenges,
+        lastingImpact: exhibit.lastingImpact,
+        epitaph: exhibit.epitaph,
+        excerpt: exhibit.excerpt ?? "",
+      });
+      void generateAiEdit(exhibit);
+    }
+  };
+
+  const saveAiReview = async (approve: boolean) => {
+    if (!aiReviewExhibit || !aiDraft) return;
+    setAiSaving(true);
+    setAiError(null);
+    try {
+      const payload: Record<string, unknown> = {
+        title: aiDraft.title,
+        vision: aiDraft.vision,
+        challenges: aiDraft.challenges,
+        lastingImpact: aiDraft.lastingImpact,
+        epitaph: aiDraft.epitaph,
+        excerpt: aiDraft.excerpt.trim() || null,
+      };
+      if (approve) {
+        payload.status = "approved";
+      }
+      const res = await fetch(`/api/admin/exhibits/${aiReviewExhibit.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setAiError(json.error || "تعذر حفظ التحرير.");
+        return;
+      }
+      setStatusMessage(
+        approve
+          ? "تم اعتماد التحرير ونشر الشاهد في المتحف."
+          : "تم حفظ التعديلات على الشاهد (بانتظار النشر).",
+      );
+      setAiReviewExhibit(null);
+      await loadOverview();
+    } catch {
+      setAiError("حدث خطأ أثناء حفظ التحرير.");
+    } finally {
+      setAiSaving(false);
+    }
   };
 
   const handleLogin = async (event: React.FormEvent) => {
@@ -418,6 +546,18 @@ export function AdminDashboard({
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
+                          onClick={() => openAiReview(item)}
+                          className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#12294D] bg-[#EDF0F4] px-3.5 py-1.5 text-xs font-semibold text-[#12294D] transition hover:bg-[#12294D] hover:text-[#F8FAFC]"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>
+                            {data?.aiEdits?.[item.id]
+                              ? "مراجعة تحرير الذكاء الاصطناعي"
+                              : "تحرير بالذكاء الاصطناعي"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() =>
                             void patchExhibit(item.id, { status: "approved" }, "تم نشر الشاهد.")
                           }
@@ -502,6 +642,14 @@ export function AdminDashboard({
                     >
                       <Star className="h-3.5 w-3.5" />
                       <span>{item.featured ? "بارز في القاعة" : "إبراز في القاعة"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openAiReview(item)}
+                      className="inline-flex items-center gap-1 rounded-[2px] border border-[#12294D]/45 bg-[#EDF0F4] px-3 py-1.5 text-xs font-medium text-[#12294D] transition hover:bg-[#12294D] hover:text-[#F8FAFC]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>مراجعة AI</span>
                     </button>
                     <button
                       type="button"
@@ -617,6 +765,259 @@ export function AdminDashboard({
               </button>
             </form>
           )}
+        </div>
+      )}
+
+      {/* Side-by-Side Original vs. AI Edit Review Modal */}
+      {aiReviewExhibit && aiDraft && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+          <div className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-[2px] border border-[var(--rule-strong)] border-t-2 border-t-[#12294D] bg-[var(--bg-paper)] p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--rule)] pb-4">
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#12294D]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>مراجعة التحرير اللغوي بالذكاء الاصطناعي — مقارنة مع النص الأصلي</span>
+                </p>
+                <h2 className="font-display mt-1 text-2xl text-[var(--ink)]">
+                  {aiRecord?.originalTitle || aiReviewExhibit.title}
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={aiLoading}
+                  onClick={() => void generateAiEdit(aiReviewExhibit)}
+                  className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--rule-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[#12294D] transition hover:border-[#12294D] disabled:opacity-50"
+                >
+                  {aiLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  )}
+                  <span>{aiLoading ? "جاري التحرير..." : "إعادة التحرير بالذكاء الاصطناعي"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiReviewExhibit(null)}
+                  aria-label="إغلاق"
+                  className="rounded-[2px] border border-[var(--rule)] p-1.5 text-[var(--ink-muted)] hover:border-[#12294D] hover:text-[var(--ink)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {aiRecord?.aiNotes && (
+              <div className="mt-4 border-r-[3px] border-[#12294D] bg-[#EDF0F4] px-4 py-3 text-xs leading-relaxed text-[#12294D]">
+                <span className="font-semibold">ملاحظة المحرر الذكي: </span>
+                <span>{aiRecord.aiNotes}</span>
+                {aiRecord.model && (
+                  <span className="mr-2 text-[10px] text-[#5D687A]" dir="ltr">
+                    ({aiRecord.model})
+                  </span>
+                )}
+              </div>
+            )}
+
+            {aiError && (
+              <p className="mt-4 rounded-[2px] border border-[#0F141C]/35 bg-[#E1E6EE] px-4 py-2.5 text-xs font-semibold text-[#0F141C]">
+                {aiError}
+              </p>
+            )}
+
+            {aiLoading && !aiRecord ? (
+              <div className="my-12 flex flex-col items-center justify-center gap-3 text-sm text-[#12294D]">
+                <Loader2 className="h-6 w-6 animate-spin" />
+                <p>يقوم المحرر الذكي الآن بمراجعة المساهمة وتنقيحها مع الحفاظ على روحها الأصلية...</p>
+              </div>
+            ) : (
+              <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-2">
+                {/* Right Column (RTL): Original Submission (Read-Only) */}
+                <div className="space-y-4 rounded-[2px] border border-[var(--rule-strong)] bg-[#EDF0F4]/70 p-5 text-sm">
+                  <div className="flex items-center justify-between border-b border-[var(--rule)] pb-2.5">
+                    <h3 className="text-xs font-bold text-[#0F141C]">
+                      النص الأصلي (كما أرسله المساهم)
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAiDraft({
+                          title: aiRecord?.originalTitle || aiReviewExhibit.title,
+                          vision: aiRecord?.originalVision || aiReviewExhibit.vision,
+                          challenges: aiRecord?.originalChallenges || aiReviewExhibit.challenges,
+                          lastingImpact:
+                            aiRecord?.originalLastingImpact || aiReviewExhibit.lastingImpact,
+                          epitaph: aiRecord?.originalEpitaph || aiReviewExhibit.epitaph,
+                          excerpt: aiRecord?.originalExcerpt ?? aiReviewExhibit.excerpt ?? "",
+                        })
+                      }
+                      className="text-[11px] font-medium text-[#12294D] underline underline-offset-2 hover:text-[#1F4785]"
+                    >
+                      نسخ الأصل إلى المحرر
+                    </button>
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#5D687A]">العنوان</p>
+                    <p className="mt-1 font-display text-lg text-[#0F141C]">
+                      {aiRecord?.originalTitle || aiReviewExhibit.title}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#5D687A]">١. الرؤية</p>
+                    <p className="mt-1 whitespace-pre-wrap leading-relaxed text-[#333D4D]">
+                      {aiRecord?.originalVision || aiReviewExhibit.vision}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#5D687A]">٢. التحديات</p>
+                    <p className="mt-1 whitespace-pre-wrap leading-relaxed text-[#333D4D]">
+                      {aiRecord?.originalChallenges || aiReviewExhibit.challenges}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#5D687A]">٣. الأثر الباقي</p>
+                    <p className="mt-1 whitespace-pre-wrap leading-relaxed text-[#333D4D]">
+                      {aiRecord?.originalLastingImpact || aiReviewExhibit.lastingImpact}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#5D687A]">العبارة الختامية</p>
+                    <p className="mt-1 whitespace-pre-wrap leading-relaxed text-[#333D4D]">
+                      {aiRecord?.originalEpitaph || aiReviewExhibit.epitaph}
+                    </p>
+                  </div>
+
+                  {(aiRecord?.originalExcerpt || aiReviewExhibit.excerpt) && (
+                    <div>
+                      <p className="text-[11px] font-semibold text-[#5D687A]">المقتطف</p>
+                      <p className="mt-1 whitespace-pre-wrap leading-relaxed text-[#333D4D]">
+                        {aiRecord?.originalExcerpt ?? aiReviewExhibit.excerpt}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Left Column (RTL): Editable AI Version */}
+                <div className="space-y-4 rounded-[2px] border border-[#12294D]/40 bg-[var(--bg-paper)] p-5 text-sm">
+                  <div className="flex items-center justify-between border-b border-[var(--rule)] pb-2.5">
+                    <h3 className="text-xs font-bold text-[#12294D]">
+                      التحرير المقترح (قابل للتعديل قبل الاعتماد)
+                    </h3>
+                    {aiLoading && (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-[#12294D]">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <span>جاري التحديث...</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[#5D687A]">
+                      العنوان
+                    </label>
+                    <input
+                      type="text"
+                      value={aiDraft.title}
+                      onChange={(e) => setAiDraft({ ...aiDraft, title: e.target.value })}
+                      className="w-full rounded-[2px] border border-[var(--rule-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[#0F141C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[#5D687A]">
+                      ١. الرؤية
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={aiDraft.vision}
+                      onChange={(e) => setAiDraft({ ...aiDraft, vision: e.target.value })}
+                      className="w-full rounded-[2px] border border-[var(--rule-strong)] bg-[var(--bg-canvas)] p-3 text-sm leading-relaxed text-[#0F141C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[#5D687A]">
+                      ٢. التحديات
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={aiDraft.challenges}
+                      onChange={(e) => setAiDraft({ ...aiDraft, challenges: e.target.value })}
+                      className="w-full rounded-[2px] border border-[var(--rule-strong)] bg-[var(--bg-canvas)] p-3 text-sm leading-relaxed text-[#0F141C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[#5D687A]">
+                      ٣. الأثر الباقي
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={aiDraft.lastingImpact}
+                      onChange={(e) => setAiDraft({ ...aiDraft, lastingImpact: e.target.value })}
+                      className="w-full rounded-[2px] border border-[var(--rule-strong)] bg-[var(--bg-canvas)] p-3 text-sm leading-relaxed text-[#0F141C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[#5D687A]">
+                      العبارة الختامية
+                    </label>
+                    <input
+                      type="text"
+                      value={aiDraft.epitaph}
+                      onChange={(e) => setAiDraft({ ...aiDraft, epitaph: e.target.value })}
+                      className="w-full rounded-[2px] border border-[var(--rule-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[#0F141C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-[#5D687A]">
+                      المقتطف (اختياري)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={aiDraft.excerpt}
+                      onChange={(e) => setAiDraft({ ...aiDraft, excerpt: e.target.value })}
+                      className="w-full rounded-[2px] border border-[var(--rule-strong)] bg-[var(--bg-canvas)] p-3 text-sm leading-relaxed text-[#0F141C]"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--rule)] pt-4">
+              <button
+                type="button"
+                onClick={() => setAiReviewExhibit(null)}
+                className="rounded-[2px] border border-[var(--rule-strong)] px-4 py-2 text-xs text-[var(--ink)]"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                disabled={aiSaving || aiLoading}
+                onClick={() => void saveAiReview(false)}
+                className="rounded-[2px] border border-[#12294D] bg-[#EDF0F4] px-5 py-2 text-xs font-semibold text-[#12294D] transition hover:bg-[#D9E4F5] disabled:opacity-50"
+              >
+                {aiSaving ? "جاري الحفظ..." : "حفظ التعديلات فقط"}
+              </button>
+              <button
+                type="button"
+                disabled={aiSaving || aiLoading}
+                onClick={() => void saveAiReview(true)}
+                className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#12294D] bg-[#12294D] px-6 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:bg-[#1F4785] disabled:opacity-50"
+              >
+                <Check className="h-3.5 w-3.5 text-[#D9E4F5]" />
+                <span>{aiSaving ? "جاري الاعتماد..." : "اعتماد ونشر التحرير"}</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

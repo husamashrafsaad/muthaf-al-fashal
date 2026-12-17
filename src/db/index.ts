@@ -81,6 +81,26 @@ export async function ensureDatabaseSchema(): Promise<void> {
           "updated_at" timestamp with time zone DEFAULT now() NOT NULL
         );
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS "exhibit_ai_edits" (
+          "exhibit_id" integer PRIMARY KEY NOT NULL REFERENCES "exhibits"("id") ON DELETE CASCADE,
+          "original_title" text NOT NULL,
+          "original_vision" text NOT NULL,
+          "original_challenges" text NOT NULL,
+          "original_lasting_impact" text NOT NULL,
+          "original_epitaph" text NOT NULL,
+          "original_excerpt" text,
+          "ai_title" text,
+          "ai_vision" text,
+          "ai_challenges" text,
+          "ai_lasting_impact" text,
+          "ai_epitaph" text,
+          "ai_excerpt" text,
+          "ai_notes" text,
+          "model" text,
+          "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+        );
+      `;
     })().catch((err) => {
       schemaPromise = null;
       throw err;

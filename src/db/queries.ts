@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { ensureDatabaseSchema, getDb, isDatabaseConfigured } from "./index";
 import { exhibits, guestbookNotes, museumSettings } from "./schema";
+import { getAllExhibitAiEdits, type ExhibitAiEditRecord } from "@/lib/ai-curator";
 import {
   DEFAULT_MUSEUM_CONTACT_URL,
   SEED_EXHIBITS,
@@ -513,6 +514,7 @@ export async function getAdminDashboardData() {
     return {
       dbConfigured: configured,
       exhibits: [] as MuseumExhibit[],
+      aiEdits: {} as Record<number, ExhibitAiEditRecord>,
       guestbookNotes: [] as (GuestbookEntry & { exhibitTitle: string; exhibitSlug: string })[],
       museumContactLink: DEFAULT_MUSEUM_CONTACT_URL,
     };
@@ -520,7 +522,7 @@ export async function getAdminDashboardData() {
 
   await ensureDatabaseSchema();
 
-  const [exhibitRows, noteRows, museumContactLink] = await Promise.all([
+  const [exhibitRows, noteRows, museumContactLink, aiEdits] = await Promise.all([
     db.select().from(exhibits).orderBy(desc(exhibits.createdAt)),
     db
       .select({
@@ -532,11 +534,13 @@ export async function getAdminDashboardData() {
       .innerJoin(exhibits, eq(guestbookNotes.exhibitId, exhibits.id))
       .orderBy(desc(guestbookNotes.createdAt)),
     getMuseumContactLink(),
+    getAllExhibitAiEdits().catch(() => ({} as Record<number, ExhibitAiEditRecord>)),
   ]);
 
   return {
     dbConfigured: true,
     exhibits: exhibitRows.map((row) => serializeExhibit(row)),
+    aiEdits,
     guestbookNotes: noteRows.map((r) => ({
       ...serializeGuestbook(r.note),
       exhibitTitle: r.exhibitTitle,

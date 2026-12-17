@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { ensureDatabaseSchema, getDb } from "@/db";
 import { exhibits } from "@/db/schema";
 import { getApprovedExhibits } from "@/db/queries";
+import { runAiCuratorEdit } from "@/lib/ai-curator";
 import { createSlug } from "@/lib/arabic";
 import { getSculptureInfo, WING_MAP } from "@/lib/constants";
 import { sanitizeContactLink, submitExhibitSchema } from "@/lib/validation";
@@ -119,10 +120,35 @@ export async function POST(request: Request) {
       })
       .returning({ id: exhibits.id, slug: exhibits.slug });
 
+    const newId = inserted[0]?.id;
+    const oidcToken = request.headers.get("x-vercel-oidc-token");
+    if (newId) {
+      after(async () => {
+        try {
+          await runAiCuratorEdit(
+            newId,
+            {
+              title: data.title.trim(),
+              vision: data.vision.trim(),
+              challenges: data.challenges.trim(),
+              lastingImpact: data.lastingImpact.trim(),
+              epitaph:
+                data.epitaph?.trim() ||
+                "كل محاولةٍ صادقة تترك أثراً ولو لم تكتمل.",
+              excerpt: data.excerpt?.trim() || null,
+            },
+            oidcToken,
+          );
+        } catch (err) {
+          console.error("Background AI curator draft failed:", err);
+        }
+      });
+    }
+
     return NextResponse.json(
       {
         ok: true,
-        id: inserted[0]?.id,
+        id: newId,
         slug: inserted[0]?.slug,
         message: "تم استلام محاولتك بنجاح، وهي الآن بانتظار مراجعة أمين المتحف قبل النشر.",
       },
